@@ -1,16 +1,38 @@
 import { prisma } from '../../config/prisma.js';
-import { asyncHandler, created, ok } from '../../utils/apiResponse.js';
+import { asyncHandler, created, fail, ok } from '../../utils/apiResponse.js';
+import { buildPaginationMeta, parsePagination } from '../../utils/pagination.js';
 
 const getOrgId = (req) => req.user?.organizationId;
 
 // Jobs & Applications
 export const getJobs = asyncHandler(async (req, res) => {
-  const jobs = await prisma.jobPost.findMany({
-    where: { organizationId: getOrgId(req) },
+  const { page, limit, skip, search } = parsePagination(req.query);
+  const { status } = req.query;
+  const where = {
+    organizationId: getOrgId(req),
+    ...(status ? { status: String(status) } : {}),
+    ...(search ? { OR: [{ title: { contains: search } }, { department: { contains: search } }, { location: { contains: search } }] } : {}),
+  };
+  const [jobs, total] = await Promise.all([
+    prisma.jobPost.findMany({
+      where,
+      include: { _count: { select: { applications: true } } },
+      orderBy: { createdAt: 'desc' },
+      skip,
+      take: limit,
+    }),
+    prisma.jobPost.count({ where }),
+  ]);
+  return ok(res, jobs, { pagination: buildPaginationMeta(total, page, limit) });
+});
+
+export const getJobById = asyncHandler(async (req, res) => {
+  const job = await prisma.jobPost.findUnique({
+    where: { id: req.params.id },
     include: { _count: { select: { applications: true } } },
-    orderBy: { createdAt: 'desc' },
   });
-  return ok(res, jobs);
+  if (!job) return fail(res, 'Job post not found', 404);
+  return ok(res, job);
 });
 
 export const createJob = asyncHandler(async (req, res) => {
@@ -45,6 +67,11 @@ export const updateApplicationStatus = asyncHandler(async (req, res) => {
     data: req.body,
   });
   return ok(res, app);
+});
+
+export const deleteApplication = asyncHandler(async (req, res) => {
+  await prisma.jobApplication.delete({ where: { id: req.params.id } });
+  return ok(res, { deleted: true });
 });
 
 // Leaves & Tickets & Exits & Payroll

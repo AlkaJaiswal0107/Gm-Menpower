@@ -1,6 +1,9 @@
 import { Router } from 'express';
 import { authenticate } from '../../middlewares/auth.middleware.js';
 import { authorizeRoles } from '../../middlewares/role.middleware.js';
+import { upload } from '../../middlewares/upload.middleware.js';
+import { validateBody } from '../../middlewares/validate.middleware.js';
+import { departmentSchema, locationSchema } from '../../validators/core.validator.js';
 import {
   createDepartment,
   createHoliday,
@@ -13,11 +16,13 @@ import {
   deleteDepartment,
   deleteHoliday,
   deleteLocation,
+  deleteOrganizationLogo,
   deleteOvertimePolicy,
   deletePolicy,
   deleteRole,
   deleteShift,
   deleteUser,
+  duplicateRole,
   getAllAttendance,
   getAllUsers,
   getAuditLogs,
@@ -30,8 +35,10 @@ import {
   getPolicies,
   getRoles,
   getShifts,
+  getUserById,
   toggleUserActive,
   updateDepartment,
+  updateHoliday,
   updateLocation,
   updateOrganization,
   updateOvertimePolicy,
@@ -39,6 +46,7 @@ import {
   updateRole,
   updateShift,
   updateUser,
+  uploadOrganizationLogo,
 } from './admin.controller.js';
 import {
   createAnnouncement,
@@ -66,18 +74,21 @@ router.use(authenticate, authorizeRoles('ADMIN', 'SUPERADMIN'));
 router.get('/stats', getDashboardStats);
 router.get('/organization', getOrganization);
 router.patch('/organization', updateOrganization);
+router.post('/organization/logo', upload.single('file'), uploadOrganizationLogo);
+router.delete('/organization/logo', deleteOrganizationLogo);
 
 router.get('/departments', getDepartments);
-router.post('/departments', createDepartment);
+router.post('/departments', validateBody(departmentSchema), createDepartment);
 router.patch('/departments/:id', updateDepartment);
 router.delete('/departments/:id', deleteDepartment);
 
 router.get('/locations', getLocations);
-router.post('/locations', createLocation);
+router.post('/locations', validateBody(locationSchema), createLocation);
 router.patch('/locations/:id', updateLocation);
 router.delete('/locations/:id', deleteLocation);
 
 router.get('/users', getAllUsers);
+router.get('/users/:id', getUserById);
 router.post('/users', createUser);
 router.patch('/users/:id', updateUser);
 router.post('/users/:id/toggle-active', toggleUserActive);
@@ -95,6 +106,7 @@ router.delete('/overtime-policies/:id', deleteOvertimePolicy);
 
 router.get('/holidays', getHolidays);
 router.post('/holidays', createHoliday);
+router.patch('/holidays/:id', updateHoliday);
 router.delete('/holidays/:id', deleteHoliday);
 
 router.get('/policies', getPolicies);
@@ -104,6 +116,7 @@ router.delete('/policies/:id', deletePolicy);
 
 router.get('/roles', getRoles);
 router.post('/roles', createRole);
+router.post('/roles/:id/duplicate', duplicateRole);
 router.patch('/roles/:id', updateRole);
 router.delete('/roles/:id', deleteRole);
 

@@ -3,11 +3,13 @@ import { authenticate } from '../../middlewares/auth.middleware.js';
 import { authorizeRoles } from '../../middlewares/role.middleware.js';
 import {
   createJob,
+  deleteApplication,
   deleteJob,
   getAllLeaves,
   getAllTickets,
   getApplications,
   getExits,
+  getJobById,
   getJobs,
   getPayrollSnapshots,
   replyTicket,
@@ -41,12 +43,14 @@ const router = Router();
 router.use(authenticate, authorizeRoles('HR', 'ADMIN', 'SUPERADMIN'));
 
 router.get('/jobs', getJobs);
+router.get('/jobs/:id', getJobById);
 router.post('/jobs', createJob);
 router.patch('/jobs/:id', updateJob);
 router.delete('/jobs/:id', deleteJob);
 
 router.get('/applications', getApplications);
 router.patch('/applications/:id', updateApplicationStatus);
+router.delete('/applications/:id', deleteApplication);
 
 router.get('/leaves', getAllLeaves);
 router.patch('/leaves/:id/review', reviewLeave);

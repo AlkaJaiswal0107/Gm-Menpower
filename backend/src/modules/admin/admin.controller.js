@@ -1,6 +1,8 @@
 import bcrypt from 'bcryptjs';
 import { prisma } from '../../config/prisma.js';
 import { asyncHandler, created, fail, ok } from '../../utils/apiResponse.js';
+import { buildPaginationMeta, parsePagination } from '../../utils/pagination.js';
+import { recordAuditLog } from '../../utils/auditLogger.js';
 
 const getOrgId = (req) => req.user?.organizationId;
 
@@ -87,10 +89,56 @@ export const deleteLocation = asyncHandler(async (req, res) => {
   return ok(res, { deleted: true });
 });
 
-// Users & Employees
+// Users & Employees (with search, role/status/location filter, and pagination)
 export const getAllUsers = asyncHandler(async (req, res) => {
-  const users = await prisma.user.findMany({
-    where: { organizationId: getOrgId(req) },
+  const { page, limit, skip, search } = parsePagination(req.query);
+  const { role, status, locationId } = req.query;
+
+  const where = {
+    organizationId: getOrgId(req),
+    ...(role ? { role: String(role).toUpperCase() } : {}),
+    ...(status ? { status: String(status) } : {}),
+    ...(locationId ? { locationId: String(locationId) } : {}),
+    ...(search
+      ? {
+          OR: [
+            { name: { contains: search } },
+            { email: { contains: search } },
+          ],
+        }
+      : {}),
+  };
+
+  const [users, total] = await Promise.all([
+    prisma.user.findMany({
+      where,
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        isActive: true,
+        status: true,
+        locationId: true,
+        location: true,
+        customFields: true,
+        documents: true,
+        employeeProfile: { include: { department: true, location: true, shift: true } },
+        createdAt: true,
+      },
+      orderBy: { createdAt: 'desc' },
+      skip,
+      take: limit,
+    }),
+    prisma.user.count({ where }),
+  ]);
+
+  return ok(res, users, { pagination: buildPaginationMeta(total, page, limit) });
+});
+
+export const getUserById = asyncHandler(async (req, res) => {
+  const user = await prisma.user.findFirst({
+    where: { id: req.params.id, organizationId: getOrgId(req) },
     select: {
       id: true,
       email: true,
@@ -105,9 +153,9 @@ export const getAllUsers = asyncHandler(async (req, res) => {
       employeeProfile: { include: { department: true, location: true, shift: true } },
       createdAt: true,
     },
-    orderBy: { createdAt: 'desc' },
   });
-  return ok(res, users);
+  if (!user) return fail(res, 'User not found', 404);
+  return ok(res, user);
 });
 
 export const createUser = asyncHandler(async (req, res) => {
@@ -285,19 +333,97 @@ export const deleteRole = asyncHandler(async (req, res) => {
 });
 
 export const getAllAttendance = asyncHandler(async (req, res) => {
-  const logs = await prisma.attendanceLog.findMany({
-    where: { user: { organizationId: getOrgId(req) } },
-    include: { user: { select: { id: true, name: true, email: true, employeeProfile: true } }, location: true },
-    orderBy: { clockIn: 'desc' },
-  });
-  return ok(res, logs);
+  const { page, limit, skip, search } = parsePagination(req.query);
+  const { date, status, locationId } = req.query;
+
+  const where = {
+    user: {
+      organizationId: getOrgId(req),
+      ...(search ? { OR: [{ name: { contains: search } }, { email: { contains: search } }] } : {}),
+    },
+    ...(date ? { date: String(date) } : {}),
+    ...(status ? { status: String(status) } : {}),
+    ...(locationId ? { locationId: String(locationId) } : {}),
+  };
+
+  const [logs, total] = await Promise.all([
+    prisma.attendanceLog.findMany({
+      where,
+      include: { user: { select: { id: true, name: true, email: true, employeeProfile: true } }, location: true },
+      orderBy: { clockIn: 'desc' },
+      skip,
+      take: limit,
+    }),
+    prisma.attendanceLog.count({ where }),
+  ]);
+  return ok(res, logs, { pagination: buildPaginationMeta(total, page, limit) });
 });
 
 export const getAuditLogs = asyncHandler(async (req, res) => {
-  const logs = await prisma.auditLog.findMany({
-    where: { organizationId: getOrgId(req) },
-    orderBy: { createdAt: 'desc' },
-    take: 100,
+  const { page, limit, skip, search } = parsePagination(req.query);
+  const { module, level } = req.query;
+
+  const where = {
+    organizationId: getOrgId(req),
+    ...(module ? { module: String(module) } : {}),
+    ...(level ? { level: String(level) } : {}),
+    ...(search ? { OR: [{ action: { contains: search } }, { actor: { contains: search } }, { details: { contains: search } }] } : {}),
+  };
+
+  const [logs, total] = await Promise.all([
+    prisma.auditLog.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      skip,
+      take: limit,
+    }),
+    prisma.auditLog.count({ where }),
+  ]);
+  return ok(res, logs, { pagination: buildPaginationMeta(total, page, limit) });
+});
+
+export const updateHoliday = asyncHandler(async (req, res) => {
+  const data = { ...req.body };
+  if (data.date) data.date = new Date(data.date);
+  const item = await prisma.holiday.update({ where: { id: req.params.id }, data });
+  return ok(res, item);
+});
+
+export const duplicateRole = asyncHandler(async (req, res) => {
+  const orig = await prisma.roleDefinition.findUnique({ where: { id: req.params.id } });
+  if (!orig) return fail(res, 'Role not found', 404);
+  const copy = await prisma.roleDefinition.create({
+    data: {
+      organizationId: getOrgId(req),
+      name: `${orig.name} Copy`,
+      description: orig.description,
+      permissions: orig.permissions,
+      isSystem: false,
+    },
   });
-  return ok(res, logs);
+  return created(res, copy);
+});
+
+export const uploadOrganizationLogo = asyncHandler(async (req, res) => {
+  if (!req.file) return fail(res, 'Logo image file is required', 400);
+  const logoUrl = `/uploads/${req.file.filename}`;
+  await prisma.organization.update({
+    where: { id: getOrgId(req) },
+    data: { logoUrl },
+  });
+  await recordAuditLog({
+    organizationId: getOrgId(req),
+    action: 'ORG_LOGO_UPDATED',
+    module: 'Organization',
+    actor: req.user.name,
+  });
+  return ok(res, { logoUrl, url: logoUrl });
+});
+
+export const deleteOrganizationLogo = asyncHandler(async (req, res) => {
+  await prisma.organization.update({
+    where: { id: getOrgId(req) },
+    data: { logoUrl: null },
+  });
+  return ok(res, { deleted: true });
 });

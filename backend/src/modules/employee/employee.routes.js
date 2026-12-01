@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { authenticate } from '../../middlewares/auth.middleware.js';
 import { upload } from '../../middlewares/upload.middleware.js';
+import { validateBody } from '../../middlewares/validate.middleware.js';
+import { leaveRequestSchema } from '../../validators/core.validator.js';
 import {
   acknowledgePolicy,
   cancelLeave,
@@ -45,7 +47,7 @@ router.get('/attendance/history', getAttendanceHistory);
 
 router.get('/leaves', getLeaves);
 router.get('/leaves/balance', getLeaveBalance);
-router.post('/leaves', requestLeave);
+router.post('/leaves', validateBody(leaveRequestSchema), requestLeave);
 router.delete('/leaves/:id', cancelLeave);
 
 router.post('/policies/:id/acknowledge', acknowledgePolicy);
