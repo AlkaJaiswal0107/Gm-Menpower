@@ -1,0 +1,65 @@
+import { Router } from 'express';
+import { authenticate } from '../../middlewares/auth.middleware.js';
+import { upload } from '../../middlewares/upload.middleware.js';
+import {
+  cancelLeave,
+  clockIn,
+  clockOut,
+  createGoal,
+  createReimbursement,
+  createTicket,
+  deleteDocument,
+  deleteGoal,
+  getAttendanceHistory,
+  getDashboard,
+  getDocuments,
+  getLeaves,
+  getPerformance,
+  getProfile,
+  getReimbursements,
+  getResignation,
+  getTickets,
+  replyTicket,
+  requestLeave,
+  submitResignation,
+  updateGoal,
+  updateProfile,
+  uploadDocument,
+} from './employee.controller.js';
+
+const router = Router();
+
+router.use(authenticate);
+
+router.get('/dashboard', getDashboard);
+router.get('/profile', getProfile);
+router.patch('/profile', updateProfile);
+
+router.post('/attendance/clock-in', clockIn);
+router.post('/attendance/clock-out', clockOut);
+router.get('/attendance/history', getAttendanceHistory);
+
+router.get('/leaves', getLeaves);
+router.post('/leaves', requestLeave);
+router.delete('/leaves/:id', cancelLeave);
+
+router.get('/documents', getDocuments);
+router.post('/documents', upload.single('file'), uploadDocument);
+router.delete('/documents/:id', deleteDocument);
+
+router.get('/performance', getPerformance);
+router.post('/performance/goals', createGoal);
+router.patch('/performance/goals/:id', updateGoal);
+router.delete('/performance/goals/:id', deleteGoal);
+
+router.get('/tickets', getTickets);
+router.post('/tickets', createTicket);
+router.post('/tickets/:id/reply', replyTicket);
+
+router.get('/resignation', getResignation);
+router.post('/resignation', submitResignation);
+
+router.get('/reimbursements', getReimbursements);
+router.post('/reimbursements', createReimbursement);
+
+export default router;

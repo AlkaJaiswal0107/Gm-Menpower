@@ -1,0 +1,303 @@
+import bcrypt from 'bcryptjs';
+import { prisma } from '../../config/prisma.js';
+import { asyncHandler, created, fail, ok } from '../../utils/apiResponse.js';
+
+const getOrgId = (req) => req.user?.organizationId;
+
+export const getDashboardStats = asyncHandler(async (req, res) => {
+  const organizationId = getOrgId(req);
+  const [totalEmployees, activeEmployees, totalDepartments, openPositions] = await Promise.all([
+    prisma.user.count({ where: { organizationId, role: { not: 'CANDIDATE' } } }),
+    prisma.user.count({ where: { organizationId, role: { not: 'CANDIDATE' }, isActive: true } }),
+    prisma.department.count({ where: { organizationId } }),
+    prisma.jobPost.count({ where: { organizationId, isActive: true } }),
+  ]);
+  return ok(res, { totalEmployees, activeEmployees, totalDepartments, openPositions });
+});
+
+export const getOrganization = asyncHandler(async (req, res) => {
+  const org = await prisma.organization.findUnique({ where: { id: getOrgId(req) } });
+  return ok(res, org);
+});
+
+export const updateOrganization = asyncHandler(async (req, res) => {
+  const org = await prisma.organization.update({
+    where: { id: getOrgId(req) },
+    data: req.body,
+  });
+  return ok(res, org);
+});
+
+// Departments
+export const getDepartments = asyncHandler(async (req, res) => {
+  const departments = await prisma.department.findMany({
+    where: { organizationId: getOrgId(req) },
+    include: { _count: { select: { employees: true } } },
+    orderBy: { name: 'asc' },
+  });
+  return ok(res, departments);
+});
+
+export const createDepartment = asyncHandler(async (req, res) => {
+  const dept = await prisma.department.create({
+    data: { ...req.body, organizationId: getOrgId(req) },
+  });
+  return created(res, dept);
+});
+
+export const updateDepartment = asyncHandler(async (req, res) => {
+  const dept = await prisma.department.update({
+    where: { id: req.params.id },
+    data: req.body,
+  });
+  return ok(res, dept);
+});
+
+export const deleteDepartment = asyncHandler(async (req, res) => {
+  await prisma.department.delete({ where: { id: req.params.id } });
+  return ok(res, { deleted: true });
+});
+
+// Locations & Geofencing
+export const getLocations = asyncHandler(async (req, res) => {
+  const locations = await prisma.location.findMany({
+    where: { organizationId: getOrgId(req) },
+    orderBy: { name: 'asc' },
+  });
+  return ok(res, locations);
+});
+
+export const createLocation = asyncHandler(async (req, res) => {
+  const loc = await prisma.location.create({
+    data: { ...req.body, organizationId: getOrgId(req) },
+  });
+  return created(res, loc);
+});
+
+export const updateLocation = asyncHandler(async (req, res) => {
+  const loc = await prisma.location.update({
+    where: { id: req.params.id },
+    data: req.body,
+  });
+  return ok(res, loc);
+});
+
+export const deleteLocation = asyncHandler(async (req, res) => {
+  await prisma.location.delete({ where: { id: req.params.id } });
+  return ok(res, { deleted: true });
+});
+
+// Users & Employees
+export const getAllUsers = asyncHandler(async (req, res) => {
+  const users = await prisma.user.findMany({
+    where: { organizationId: getOrgId(req) },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      role: true,
+      isActive: true,
+      status: true,
+      locationId: true,
+      location: true,
+      customFields: true,
+      documents: true,
+      employeeProfile: { include: { department: true, location: true, shift: true } },
+      createdAt: true,
+    },
+    orderBy: { createdAt: 'desc' },
+  });
+  return ok(res, users);
+});
+
+export const createUser = asyncHandler(async (req, res) => {
+  const { email, password, name, role = 'EMPLOYEE', phone, designation, departmentId, locationId, employeeId, employmentType, baseSalary, customFields } = req.body;
+  if (!email) return fail(res, 'Email is required', 400);
+
+  const normalizedEmail = String(email).trim().toLowerCase();
+  const exists = await prisma.user.findUnique({ where: { email: normalizedEmail } });
+  if (exists) return fail(res, 'User with this email already exists', 409);
+
+  const passwordHash = await bcrypt.hash(password || 'Password@123', 10);
+  const generatedEmpId = employeeId || `EMP-${Date.now().toString().slice(-5)}`;
+
+  const user = await prisma.user.create({
+    data: {
+      email: normalizedEmail,
+      passwordHash,
+      name: name || normalizedEmail.split('@')[0],
+      role: String(role).toUpperCase(),
+      organizationId: getOrgId(req),
+      locationId: locationId || null,
+      customFields: customFields || {},
+      employeeProfile: {
+        create: {
+          employeeId: generatedEmpId,
+          fullName: name || normalizedEmail.split('@')[0],
+          phone,
+          designation: designation || 'Team Member',
+          employmentType: employmentType || 'Full-time',
+          baseSalary: Number(baseSalary) || 0,
+          departmentId: departmentId || null,
+          locationId: locationId || null,
+        },
+      },
+    },
+    include: { employeeProfile: { include: { department: true, location: true } } },
+  });
+
+  const { passwordHash: _ignored, ...safeUser } = user;
+  return created(res, safeUser);
+});
+
+export const updateUser = asyncHandler(async (req, res) => {
+  const { name, role, isActive, status, locationId, customFields, phone, designation, departmentId, employmentType, baseSalary } = req.body;
+
+  const user = await prisma.user.update({
+    where: { id: req.params.id },
+    data: {
+      ...(name !== undefined ? { name } : {}),
+      ...(role !== undefined ? { role: String(role).toUpperCase() } : {}),
+      ...(isActive !== undefined ? { isActive } : {}),
+      ...(status !== undefined ? { status } : {}),
+      ...(locationId !== undefined ? { locationId } : {}),
+      ...(customFields !== undefined ? { customFields } : {}),
+      employeeProfile: {
+        update: {
+          ...(name !== undefined ? { fullName: name } : {}),
+          ...(phone !== undefined ? { phone } : {}),
+          ...(designation !== undefined ? { designation } : {}),
+          ...(departmentId !== undefined ? { departmentId } : {}),
+          ...(locationId !== undefined ? { locationId } : {}),
+          ...(employmentType !== undefined ? { employmentType } : {}),
+          ...(baseSalary !== undefined ? { baseSalary: Number(baseSalary) } : {}),
+        },
+      },
+    },
+    include: { employeeProfile: { include: { department: true, location: true } } },
+  });
+
+  const { passwordHash: _ignored, ...safeUser } = user;
+  return ok(res, safeUser);
+});
+
+export const toggleUserActive = asyncHandler(async (req, res) => {
+  const existing = await prisma.user.findUnique({ where: { id: req.params.id } });
+  if (!existing) return fail(res, 'User not found', 404);
+
+  const nextActive = !existing.isActive;
+  const updated = await prisma.user.update({
+    where: { id: req.params.id },
+    data: { isActive: nextActive, status: nextActive ? 'Active' : 'Inactive' },
+  });
+  const { passwordHash: _ignored, ...safeUser } = updated;
+  return ok(res, safeUser);
+});
+
+export const deleteUser = asyncHandler(async (req, res) => {
+  await prisma.user.delete({ where: { id: req.params.id } });
+  return ok(res, { deleted: true });
+});
+
+// Shifts & Overtime & Holidays & Calendars
+export const getShifts = asyncHandler(async (req, res) => {
+  const shifts = await prisma.shift.findMany({ where: { organizationId: getOrgId(req) } });
+  return ok(res, shifts);
+});
+export const createShift = asyncHandler(async (req, res) => {
+  const shift = await prisma.shift.create({ data: { ...req.body, organizationId: getOrgId(req) } });
+  return created(res, shift);
+});
+export const updateShift = asyncHandler(async (req, res) => {
+  const shift = await prisma.shift.update({ where: { id: req.params.id }, data: req.body });
+  return ok(res, shift);
+});
+export const deleteShift = asyncHandler(async (req, res) => {
+  await prisma.shift.delete({ where: { id: req.params.id } });
+  return ok(res, { deleted: true });
+});
+
+export const getOvertimePolicies = asyncHandler(async (req, res) => {
+  const items = await prisma.overtimePolicy.findMany({ where: { organizationId: getOrgId(req) } });
+  return ok(res, items);
+});
+export const createOvertimePolicy = asyncHandler(async (req, res) => {
+  const item = await prisma.overtimePolicy.create({ data: { ...req.body, organizationId: getOrgId(req) } });
+  return created(res, item);
+});
+export const updateOvertimePolicy = asyncHandler(async (req, res) => {
+  const item = await prisma.overtimePolicy.update({ where: { id: req.params.id }, data: req.body });
+  return ok(res, item);
+});
+export const deleteOvertimePolicy = asyncHandler(async (req, res) => {
+  await prisma.overtimePolicy.delete({ where: { id: req.params.id } });
+  return ok(res, { deleted: true });
+});
+
+export const getHolidays = asyncHandler(async (req, res) => {
+  const items = await prisma.holiday.findMany({ where: { organizationId: getOrgId(req) }, orderBy: { date: 'asc' } });
+  return ok(res, items);
+});
+export const createHoliday = asyncHandler(async (req, res) => {
+  const item = await prisma.holiday.create({
+    data: { ...req.body, date: new Date(req.body.date), organizationId: getOrgId(req) },
+  });
+  return created(res, item);
+});
+export const deleteHoliday = asyncHandler(async (req, res) => {
+  await prisma.holiday.delete({ where: { id: req.params.id } });
+  return ok(res, { deleted: true });
+});
+
+// Policies, Roles, Attendance, Audit Logs
+export const getPolicies = asyncHandler(async (req, res) => {
+  const items = await prisma.policy.findMany({ where: { organizationId: getOrgId(req) } });
+  return ok(res, items);
+});
+export const createPolicy = asyncHandler(async (req, res) => {
+  const item = await prisma.policy.create({ data: { ...req.body, organizationId: getOrgId(req) } });
+  return created(res, item);
+});
+export const updatePolicy = asyncHandler(async (req, res) => {
+  const item = await prisma.policy.update({ where: { id: req.params.id }, data: req.body });
+  return ok(res, item);
+});
+export const deletePolicy = asyncHandler(async (req, res) => {
+  await prisma.policy.delete({ where: { id: req.params.id } });
+  return ok(res, { deleted: true });
+});
+
+export const getRoles = asyncHandler(async (req, res) => {
+  const items = await prisma.roleDefinition.findMany({ where: { organizationId: getOrgId(req) } });
+  return ok(res, items);
+});
+export const createRole = asyncHandler(async (req, res) => {
+  const item = await prisma.roleDefinition.create({ data: { ...req.body, organizationId: getOrgId(req) } });
+  return created(res, item);
+});
+export const updateRole = asyncHandler(async (req, res) => {
+  const item = await prisma.roleDefinition.update({ where: { id: req.params.id }, data: req.body });
+  return ok(res, item);
+});
+export const deleteRole = asyncHandler(async (req, res) => {
+  await prisma.roleDefinition.delete({ where: { id: req.params.id } });
+  return ok(res, { deleted: true });
+});
+
+export const getAllAttendance = asyncHandler(async (req, res) => {
+  const logs = await prisma.attendanceLog.findMany({
+    where: { user: { organizationId: getOrgId(req) } },
+    include: { user: { select: { id: true, name: true, email: true, employeeProfile: true } }, location: true },
+    orderBy: { clockIn: 'desc' },
+  });
+  return ok(res, logs);
+});
+
+export const getAuditLogs = asyncHandler(async (req, res) => {
+  const logs = await prisma.auditLog.findMany({
+    where: { organizationId: getOrgId(req) },
+    orderBy: { createdAt: 'desc' },
+    take: 100,
+  });
+  return ok(res, logs);
+});

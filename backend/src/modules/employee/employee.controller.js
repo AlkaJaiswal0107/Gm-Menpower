@@ -1,0 +1,291 @@
+import { prisma } from '../../config/prisma.js';
+import { asyncHandler, created, fail, ok } from '../../utils/apiResponse.js';
+import { evaluateGeofence } from '../../utils/geofence.js';
+
+export const getDashboard = asyncHandler(async (req, res) => {
+  const todayStr = new Date().toISOString().split('T')[0];
+  const [todayAttendance, tasks, leaves] = await Promise.all([
+    prisma.attendanceLog.findFirst({
+      where: { userId: req.user.id, date: todayStr },
+      orderBy: { clockIn: 'desc' },
+    }),
+    prisma.task.findMany({
+      where: { assigneeId: req.user.employeeProfile?.id || '' },
+      take: 10,
+    }),
+    prisma.leaveRequest.findMany({
+      where: { userId: req.user.id },
+      orderBy: { createdAt: 'desc' },
+      take: 5,
+    }),
+  ]);
+
+  return ok(res, {
+    employee: req.user.employeeProfile,
+    locationDetails: req.user.location,
+    attendance: {
+      isClockedIn: Boolean(todayAttendance && !todayAttendance.clockOut),
+      clockInTime: todayAttendance?.clockIn || null,
+      mode: todayAttendance?.mode || 'App Geo Check-in',
+    },
+    leaveBalance: { sick: 6, annual: 12, casual: 5, unpaid: 0 },
+    tasks,
+    leaves,
+  });
+});
+
+export const getProfile = asyncHandler(async (req, res) => {
+  const { passwordHash: _ignored, ...safeUser } = req.user;
+  return ok(res, safeUser);
+});
+
+export const updateProfile = asyncHandler(async (req, res) => {
+  const { name, phone } = req.body;
+  const updated = await prisma.user.update({
+    where: { id: req.user.id },
+    data: {
+      ...(name ? { name } : {}),
+      ...(req.user.employeeProfile && (name || phone)
+        ? {
+            employeeProfile: {
+              update: {
+                ...(name ? { fullName: name } : {}),
+                ...(phone ? { phone } : {}),
+              },
+            },
+          }
+        : {}),
+    },
+    include: { employeeProfile: true, location: true },
+  });
+  const { passwordHash: _ignored, ...safeUser } = updated;
+  return ok(res, safeUser);
+});
+
+// Geo-Tagged Attendance
+export const clockIn = asyncHandler(async (req, res) => {
+  const { locationId, latitude, longitude, mode, photoProof, notes } = req.body;
+  const targetLocationId = locationId || req.user.locationId;
+  const location = targetLocationId
+    ? await prisma.location.findUnique({ where: { id: targetLocationId } })
+    : null;
+
+  const { geofenceStatus, geofenceDistanceMeters } = evaluateGeofence(latitude, longitude, location);
+  const now = new Date();
+  const dateStr = now.toISOString().split('T')[0];
+
+  const log = await prisma.attendanceLog.create({
+    data: {
+      userId: req.user.id,
+      locationId: location?.id || null,
+      date: dateStr,
+      clockIn: now,
+      status: 'Present',
+      mode: mode || 'App Geo Check-in',
+      latitude: latitude != null ? Number(latitude) : null,
+      longitude: longitude != null ? Number(longitude) : null,
+      geofenceStatus,
+      geofenceDistanceMeters,
+      photoProof: photoProof || null,
+      notes: notes || null,
+    },
+    include: { location: true },
+  });
+
+  return created(res, log);
+});
+
+export const clockOut = asyncHandler(async (req, res) => {
+  const active = await prisma.attendanceLog.findFirst({
+    where: { userId: req.user.id, clockOut: null },
+    orderBy: { clockIn: 'desc' },
+  });
+
+  if (!active) {
+    return fail(res, 'No active clock-in session found', 400);
+  }
+
+  const updated = await prisma.attendanceLog.update({
+    where: { id: active.id },
+    data: { clockOut: new Date() },
+  });
+
+  return ok(res, updated);
+});
+
+export const getAttendanceHistory = asyncHandler(async (req, res) => {
+  const logs = await prisma.attendanceLog.findMany({
+    where: { userId: req.user.id },
+    include: { location: true },
+    orderBy: { clockIn: 'desc' },
+  });
+  return ok(res, logs);
+});
+
+// Leaves
+export const getLeaves = asyncHandler(async (req, res) => {
+  const leaves = await prisma.leaveRequest.findMany({
+    where: { userId: req.user.id },
+    orderBy: { createdAt: 'desc' },
+  });
+  return ok(res, leaves);
+});
+
+export const requestLeave = asyncHandler(async (req, res) => {
+  const leave = await prisma.leaveRequest.create({
+    data: {
+      userId: req.user.id,
+      leaveType: req.body.leaveType,
+      startDate: new Date(req.body.startDate),
+      endDate: new Date(req.body.endDate),
+      totalDays: Number(req.body.totalDays) || 1,
+      reason: req.body.reason,
+      status: 'PENDING',
+    },
+  });
+  return created(res, leave);
+});
+
+export const cancelLeave = asyncHandler(async (req, res) => {
+  await prisma.leaveRequest.deleteMany({
+    where: { id: req.params.id, userId: req.user.id, status: 'PENDING' },
+  });
+  return ok(res, { cancelled: true });
+});
+
+// Documents
+export const getDocuments = asyncHandler(async (req, res) => {
+  const docs = await prisma.employeeDocument.findMany({
+    where: { userId: req.user.id },
+    orderBy: { createdAt: 'desc' },
+  });
+  return ok(res, docs);
+});
+
+export const uploadDocument = asyncHandler(async (req, res) => {
+  const fileUrl = req.file ? `/uploads/${req.file.filename}` : req.body.fileUrl || '';
+  const doc = await prisma.employeeDocument.create({
+    data: {
+      userId: req.user.id,
+      name: req.body.name || req.file?.originalname || 'Document',
+      category: req.body.category || 'Other',
+      size: req.body.size || (req.file ? `${Math.round(req.file.size / 1024)} KB` : null),
+      fileUrl,
+      uploadedBy: req.user.name,
+    },
+  });
+  return created(res, doc);
+});
+
+export const deleteDocument = asyncHandler(async (req, res) => {
+  await prisma.employeeDocument.deleteMany({ where: { id: req.params.id, userId: req.user.id } });
+  return ok(res, { deleted: true });
+});
+
+// Performance Goals & Skills
+export const getPerformance = asyncHandler(async (req, res) => {
+  const [goals, skills] = await Promise.all([
+    prisma.performanceGoal.findMany({ where: { userId: req.user.id }, orderBy: { createdAt: 'desc' } }),
+    prisma.employeeSkill.findMany({ where: { userId: req.user.id }, orderBy: { createdAt: 'desc' } }),
+  ]);
+  return ok(res, { goals, skills, reviews: [] });
+});
+
+export const createGoal = asyncHandler(async (req, res) => {
+  const goal = await prisma.performanceGoal.create({
+    data: {
+      userId: req.user.id,
+      title: req.body.title,
+      category: req.body.category || 'Operations',
+      priority: req.body.priority || 'Medium',
+      progress: Number(req.body.progress) || 0,
+      dueDate: req.body.dueDate ? new Date(req.body.dueDate) : null,
+    },
+  });
+  return created(res, goal);
+});
+
+export const updateGoal = asyncHandler(async (req, res) => {
+  const goal = await prisma.performanceGoal.update({ where: { id: req.params.id }, data: req.body });
+  return ok(res, goal);
+});
+
+export const deleteGoal = asyncHandler(async (req, res) => {
+  await prisma.performanceGoal.deleteMany({ where: { id: req.params.id, userId: req.user.id } });
+  return ok(res, { deleted: true });
+});
+
+// Helpdesk Tickets & Resignations & Reimbursements
+export const getTickets = asyncHandler(async (req, res) => {
+  const tickets = await prisma.helpDeskTicket.findMany({
+    where: { userId: req.user.id },
+    include: { messages: { orderBy: { createdAt: 'asc' } } },
+    orderBy: { createdAt: 'desc' },
+  });
+  return ok(res, tickets);
+});
+
+export const createTicket = asyncHandler(async (req, res) => {
+  const ticket = await prisma.helpDeskTicket.create({
+    data: {
+      userId: req.user.id,
+      subject: req.body.subject,
+      category: req.body.category || 'General',
+      priority: req.body.priority || 'Medium',
+    },
+  });
+  return created(res, ticket);
+});
+
+export const replyTicket = asyncHandler(async (req, res) => {
+  const msg = await prisma.ticketMessage.create({
+    data: {
+      ticketId: req.params.id,
+      senderId: req.user.id,
+      senderName: req.user.name,
+      senderRole: req.user.role,
+      text: req.body.text,
+    },
+  });
+  return created(res, msg);
+});
+
+export const submitResignation = asyncHandler(async (req, res) => {
+  const item = await prisma.resignation.create({
+    data: {
+      userId: req.user.id,
+      reason: req.body.reason,
+      lastWorkingDate: req.body.lastWorkingDate ? new Date(req.body.lastWorkingDate) : null,
+    },
+  });
+  return created(res, item);
+});
+
+export const getResignation = asyncHandler(async (req, res) => {
+  const item = await prisma.resignation.findFirst({
+    where: { userId: req.user.id },
+    orderBy: { createdAt: 'desc' },
+  });
+  return ok(res, item);
+});
+
+export const getReimbursements = asyncHandler(async (req, res) => {
+  const items = await prisma.reimbursement.findMany({
+    where: { userId: req.user.id },
+    orderBy: { createdAt: 'desc' },
+  });
+  return ok(res, items);
+});
+
+export const createReimbursement = asyncHandler(async (req, res) => {
+  const item = await prisma.reimbursement.create({
+    data: {
+      userId: req.user.id,
+      title: req.body.title,
+      category: req.body.category || 'Travel',
+      amount: Number(req.body.amount) || 0,
+      receiptUrl: req.body.receiptUrl || null,
+    },
+  });
+  return created(res, item);
+});
