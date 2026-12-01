@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { usePermissionContext } from '../../../context/PermissionContext';
 import { getFirstAccessibleRoute, PATH_TO_MODULE } from '../../../utils/permissionUtils';
@@ -52,6 +52,24 @@ const ProtectedRoute = ({ children, customModule = null, requiredFeature = null 
   const { isAuthenticated, loading: authLoading } = useAuth();
   const location = useLocation();
 
+  const segments = location.pathname.split('/').filter(Boolean);
+  const pathScope = segments[0]?.toLowerCase();
+  const validScopes = ['superadmin', 'admin', 'hr', 'manager', 'employee', 'candidate'];
+
+  useEffect(() => {
+    if (
+      !loading &&
+      !authLoading &&
+      isAuthenticated &&
+      permissions &&
+      validScopes.includes(pathScope) &&
+      pathScope !== currentScope &&
+      allowedScopes?.includes(pathScope)
+    ) {
+      switchScope(pathScope);
+    }
+  }, [loading, authLoading, isAuthenticated, permissions, pathScope, currentScope, allowedScopes, switchScope]);
+
   // Wait for both auth and permissions to load
   if (loading || authLoading) {
     return (
@@ -68,14 +86,8 @@ const ProtectedRoute = ({ children, customModule = null, requiredFeature = null 
 
   // --- Scope Guard ---
   // Ensure the user does not manually visit a URL outside their currently selected Scope.
-  const segments = location.pathname.split('/').filter(Boolean);
-  const pathScope = segments[0]?.toLowerCase();
-  const validScopes = ['superadmin', 'admin', 'hr', 'manager', 'employee', 'candidate'];
-
   if (permissions && validScopes.includes(pathScope) && pathScope !== currentScope) {
-    if (allowedScopes && allowedScopes.includes(pathScope)) {
-      switchScope(pathScope);
-    } else {
+    if (!(allowedScopes && allowedScopes.includes(pathScope))) {
       const targetScope = (allowedScopes && allowedScopes.includes(currentScope)) ? currentScope : baseFunctionalScope;
       return <Navigate to={`/${targetScope}/dashboard`} replace />;
     }
