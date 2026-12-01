@@ -3,6 +3,7 @@
 // ============================================================
 // @refresh reset
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { useLocation } from 'react-router-dom';
 import { PayrollProvider } from '../features/payroll/PayrollContext';
 import { BenefitsProvider } from '../features/benefits/BenefitsContext';
 import { AttendanceProvider } from '../features/attendance/AttendanceContext';
@@ -104,52 +105,38 @@ export const SuperAdminProvider = ({ children }) => {
     }
   }, []);
 
-  const refreshAll = useCallback(async () => {
-    await Promise.all([
-      fetchPlatformStats(),
-      fetchOrganizations(),
-      fetchUsers(),
-      fetchAuditLogs(),
-      fetchDepartments(),
-      fetchRoles(),
-      fetchRoleHistory()
-    ]);
-  }, [fetchPlatformStats, fetchOrganizations, fetchUsers, fetchAuditLogs, fetchDepartments, fetchRoles, fetchRoleHistory]);
+  const { pathname } = useLocation();
+
+  const refreshAll = useCallback(async (targetPath = pathname) => {
+    const path = String(targetPath || '');
+    if (path.startsWith('/superadmin/organizations') || path.startsWith('/superadmin/subscriptions')) {
+      await fetchOrganizations();
+    } else if (path.startsWith('/superadmin/users')) {
+      await fetchUsers();
+    } else if (path.startsWith('/superadmin/audit')) {
+      await fetchAuditLogs();
+    } else if (path.startsWith('/superadmin/settings')) {
+      await Promise.all([fetchRoles(), fetchRoleHistory()]);
+    } else if (path.startsWith('/superadmin')) {
+      await Promise.all([fetchPlatformStats(), fetchOrganizations()]);
+    }
+  }, [pathname, fetchPlatformStats, fetchOrganizations, fetchUsers, fetchAuditLogs, fetchRoles, fetchRoleHistory]);
 
   useEffect(() => {
-    refreshAll();
-
-    // Auto-refresh when tab gains focus or becomes visible
-    const handleFocus = () => {
-      if (document.visibilityState === 'visible') {
-        refreshAll();
-      }
-    };
+    refreshAll(pathname);
 
     const handleDataUpdate = () => {
-      refreshAll();
+      refreshAll(pathname);
     };
 
-    window.addEventListener('focus', handleFocus);
-    window.addEventListener('visibilitychange', handleFocus);
     window.addEventListener('permissions_updated', handleDataUpdate);
     window.addEventListener('department_updated', handleDataUpdate);
     window.addEventListener('user_updated', handleDataUpdate);
 
-    // 15-second gentle polling interval while tab is active
-    const interval = setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        refreshAll();
-      }
-    }, 15000);
-
     return () => {
-      window.removeEventListener('focus', handleFocus);
-      window.removeEventListener('visibilitychange', handleFocus);
       window.removeEventListener('permissions_updated', handleDataUpdate);
       window.removeEventListener('department_updated', handleDataUpdate);
       window.removeEventListener('user_updated', handleDataUpdate);
-      clearInterval(interval);
     };
   }, [refreshAll]);
 

@@ -1,6 +1,7 @@
 import { prisma } from '../../config/prisma.js';
 import { asyncHandler, created, fail, ok } from '../../utils/apiResponse.js';
 import { evaluateGeofence } from '../../utils/geofence.js';
+import { serializeAttendance, serializeUser } from '../../utils/serializers.js';
 
 export const getDashboard = asyncHandler(async (req, res) => {
   const todayStr = new Date().toISOString().split('T')[0];
@@ -35,8 +36,7 @@ export const getDashboard = asyncHandler(async (req, res) => {
 });
 
 export const getProfile = asyncHandler(async (req, res) => {
-  const { passwordHash: _ignored, ...safeUser } = req.user;
-  return ok(res, safeUser);
+  return ok(res, serializeUser(req.user));
 });
 
 export const updateProfile = asyncHandler(async (req, res) => {
@@ -119,7 +119,7 @@ export const getAttendanceHistory = asyncHandler(async (req, res) => {
     include: { location: true },
     orderBy: { clockIn: 'desc' },
   });
-  return ok(res, logs);
+  return ok(res, logs.map(serializeAttendance));
 });
 
 // Leaves

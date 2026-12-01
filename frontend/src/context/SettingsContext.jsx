@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { settingsAPI } from '../utils/apiService';
+import { getActiveToken, settingsAPI } from '../utils/apiService';
 
 const SettingsContext = createContext();
 
@@ -29,6 +29,10 @@ export const SettingsProvider = ({ children }) => {
   const [loadingSettings, setLoadingSettings] = useState(true);
 
   const fetchSettings = useCallback(async () => {
+    if (!getActiveToken()) {
+      setLoadingSettings(false);
+      return;
+    }
     try {
       setLoadingSettings(true);
       const { data } = await settingsAPI.getSettings();

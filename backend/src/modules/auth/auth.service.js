@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { prisma } from '../../config/prisma.js';
 import { signToken } from '../../utils/jwt.js';
+import { serializeUser } from '../../utils/serializers.js';
 
 export const loginUser = async ({ email, password }) => {
   const normalizedEmail = String(email || '').trim().toLowerCase();
@@ -44,8 +45,7 @@ export const loginUser = async ({ email, password }) => {
     organizationId: user.organizationId,
   });
 
-  const { passwordHash: _ignored, ...safeUser } = user;
-  return { token, user: safeUser };
+  return { token, user: serializeUser(user) };
 };
 
 export const registerUser = async ({ email, password, name, role = 'CANDIDATE', organizationId = null, allowPrivileged = false }) => {
@@ -86,6 +86,5 @@ export const registerUser = async ({ email, password, name, role = 'CANDIDATE', 
     organizationId: user.organizationId,
   });
 
-  const { passwordHash: _ignored, ...safeUser } = user;
-  return { token, user: safeUser };
+  return { token, user: serializeUser(user) };
 };

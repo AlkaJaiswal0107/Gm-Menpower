@@ -69,78 +69,82 @@ import {
 
 const router = Router();
 
-router.use(authenticate, authorizeRoles('ADMIN', 'SUPERADMIN'));
+router.use(authenticate);
 
-router.get('/stats', getDashboardStats);
+const adminOnly = authorizeRoles('ADMIN', 'SUPERADMIN');
+const hrAndAdmin = authorizeRoles('ADMIN', 'SUPERADMIN', 'HR');
+const staffRead = authorizeRoles('ADMIN', 'SUPERADMIN', 'HR', 'MANAGER');
+
+router.get('/stats', adminOnly, getDashboardStats);
 router.get('/organization', getOrganization);
-router.patch('/organization', updateOrganization);
-router.post('/organization/logo', upload.single('file'), uploadOrganizationLogo);
-router.delete('/organization/logo', deleteOrganizationLogo);
+router.patch('/organization', adminOnly, updateOrganization);
+router.post('/organization/logo', adminOnly, upload.single('file'), uploadOrganizationLogo);
+router.delete('/organization/logo', adminOnly, deleteOrganizationLogo);
 
 router.get('/departments', getDepartments);
-router.post('/departments', validateBody(departmentSchema), createDepartment);
-router.patch('/departments/:id', updateDepartment);
-router.delete('/departments/:id', deleteDepartment);
+router.post('/departments', adminOnly, validateBody(departmentSchema), createDepartment);
+router.patch('/departments/:id', adminOnly, updateDepartment);
+router.delete('/departments/:id', adminOnly, deleteDepartment);
 
 router.get('/locations', getLocations);
-router.post('/locations', validateBody(locationSchema), createLocation);
-router.patch('/locations/:id', updateLocation);
-router.delete('/locations/:id', deleteLocation);
+router.post('/locations', adminOnly, validateBody(locationSchema), createLocation);
+router.patch('/locations/:id', adminOnly, updateLocation);
+router.delete('/locations/:id', adminOnly, deleteLocation);
 
-router.get('/users', getAllUsers);
-router.get('/users/:id', getUserById);
-router.post('/users', createUser);
-router.patch('/users/:id', updateUser);
-router.post('/users/:id/toggle-active', toggleUserActive);
-router.delete('/users/:id', deleteUser);
+router.get('/users', staffRead, getAllUsers);
+router.get('/users/:id', staffRead, getUserById);
+router.post('/users', hrAndAdmin, createUser);
+router.patch('/users/:id', adminOnly, updateUser);
+router.post('/users/:id/toggle-active', hrAndAdmin, toggleUserActive);
+router.delete('/users/:id', adminOnly, deleteUser);
 
-router.get('/shifts', getShifts);
-router.post('/shifts', createShift);
-router.patch('/shifts/:id', updateShift);
-router.delete('/shifts/:id', deleteShift);
+router.get('/shifts', adminOnly, getShifts);
+router.post('/shifts', adminOnly, createShift);
+router.patch('/shifts/:id', adminOnly, updateShift);
+router.delete('/shifts/:id', adminOnly, deleteShift);
 
-router.get('/overtime-policies', getOvertimePolicies);
-router.post('/overtime-policies', createOvertimePolicy);
-router.patch('/overtime-policies/:id', updateOvertimePolicy);
-router.delete('/overtime-policies/:id', deleteOvertimePolicy);
+router.get('/overtime-policies', adminOnly, getOvertimePolicies);
+router.post('/overtime-policies', adminOnly, createOvertimePolicy);
+router.patch('/overtime-policies/:id', adminOnly, updateOvertimePolicy);
+router.delete('/overtime-policies/:id', adminOnly, deleteOvertimePolicy);
 
 router.get('/holidays', getHolidays);
-router.post('/holidays', createHoliday);
-router.patch('/holidays/:id', updateHoliday);
-router.delete('/holidays/:id', deleteHoliday);
+router.post('/holidays', adminOnly, createHoliday);
+router.patch('/holidays/:id', adminOnly, updateHoliday);
+router.delete('/holidays/:id', adminOnly, deleteHoliday);
 
 router.get('/policies', getPolicies);
-router.post('/policies', createPolicy);
-router.patch('/policies/:id', updatePolicy);
-router.delete('/policies/:id', deletePolicy);
+router.post('/policies', adminOnly, createPolicy);
+router.patch('/policies/:id', adminOnly, updatePolicy);
+router.delete('/policies/:id', adminOnly, deletePolicy);
 
-router.get('/roles', getRoles);
-router.post('/roles', createRole);
-router.post('/roles/:id/duplicate', duplicateRole);
-router.patch('/roles/:id', updateRole);
-router.delete('/roles/:id', deleteRole);
+router.get('/roles', adminOnly, getRoles);
+router.post('/roles', adminOnly, createRole);
+router.post('/roles/:id/duplicate', adminOnly, duplicateRole);
+router.patch('/roles/:id', adminOnly, updateRole);
+router.delete('/roles/:id', adminOnly, deleteRole);
 
-router.get('/attendance', getAllAttendance);
-router.patch('/attendance/:id', updateAttendance);
-router.delete('/attendance/:id', deleteAttendance);
-router.get('/audit-logs', getAuditLogs);
+router.get('/attendance', adminOnly, getAllAttendance);
+router.patch('/attendance/:id', adminOnly, updateAttendance);
+router.delete('/attendance/:id', adminOnly, deleteAttendance);
+router.get('/audit-logs', adminOnly, getAuditLogs);
 
-router.get('/calendars', getCalendars);
-router.post('/calendars', createCalendar);
-router.patch('/calendars/:id', updateCalendar);
-router.delete('/calendars/:id', deleteCalendar);
+router.get('/calendars', adminOnly, getCalendars);
+router.post('/calendars', adminOnly, createCalendar);
+router.patch('/calendars/:id', adminOnly, updateCalendar);
+router.delete('/calendars/:id', adminOnly, deleteCalendar);
 
-router.get('/benefits', getBenefits);
-router.post('/benefits', createBenefit);
-router.patch('/benefits/:id', updateBenefit);
-router.delete('/benefits/:id', deleteBenefit);
+router.get('/benefits', adminOnly, getBenefits);
+router.post('/benefits', adminOnly, createBenefit);
+router.patch('/benefits/:id', adminOnly, updateBenefit);
+router.delete('/benefits/:id', adminOnly, deleteBenefit);
 
 router.get('/announcements', getAnnouncements);
-router.post('/announcements', createAnnouncement);
+router.post('/announcements', adminOnly, createAnnouncement);
 
-router.get('/integrations', getIntegrations);
-router.post('/integrations', createIntegration);
-router.patch('/integrations/:id', updateIntegration);
-router.delete('/integrations/:id', deleteIntegration);
+router.get('/integrations', adminOnly, getIntegrations);
+router.post('/integrations', adminOnly, createIntegration);
+router.patch('/integrations/:id', adminOnly, updateIntegration);
+router.delete('/integrations/:id', adminOnly, deleteIntegration);
 
 export default router;

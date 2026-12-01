@@ -31,9 +31,10 @@ app.use(morgan(env.nodeEnv === 'development' ? 'dev' : 'combined'));
 app.use(
   rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: 500,
+    max: env.nodeEnv === 'production' ? 500 : 5000,
     standardHeaders: true,
     legacyHeaders: false,
+    message: { success: false, message: 'Too many requests, please try again later.' },
   })
 );
 

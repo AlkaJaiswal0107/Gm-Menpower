@@ -103,8 +103,6 @@ const Navbar = ({ toggleMobileSidebar }) => {
   useEffect(() => {
     if (user) {
       fetchNotifications();
-      const interval = setInterval(fetchNotifications, 15000);
-      return () => clearInterval(interval);
     }
   }, [user]);
 

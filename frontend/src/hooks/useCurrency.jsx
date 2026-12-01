@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import API from '../utils/apiService';
+import API, { getActiveToken } from '../utils/apiService';
 import { DollarSign, IndianRupee, Euro, PoundSterling } from 'lucide-react';
 
 const CurrencyContext = createContext();
@@ -81,6 +81,10 @@ export const CurrencyProvider = ({ children }) => {
 
   // Fetch Master Currency from backend on mount
   const fetchMasterCurrency = async () => {
+    if (!getActiveToken()) {
+      setIsLoading(false);
+      return;
+    }
     try {
       const response = await API.get('/settings/master-currency');
       if (response.data?.success && response.data?.data?.currency) {

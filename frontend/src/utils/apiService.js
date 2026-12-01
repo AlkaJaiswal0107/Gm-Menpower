@@ -135,7 +135,11 @@ export const managerAPI = {
   updateTask: (id, data) => API.patch(`/manager/tasks/${id}`, data),
   deleteTask: (id) => API.delete(`/manager/tasks/${id}`),
 
-  getTeamPerformance: () => API.get('/employee/performance'),
+  getTeamPerformance: async () => {
+    const res = await API.get('/employee/performance');
+    const goals = Array.isArray(res.data?.data) ? res.data.data : (res.data?.data?.goals || []);
+    return { data: { success: true, data: goals } };
+  },
   addPerformanceGoal: (data) => API.post('/employee/performance/goals', data),
   updatePerformanceGoal: (id, data) => API.patch(`/employee/performance/goals/${id}`, data),
   deletePerformanceGoal: (id) => API.delete(`/employee/performance/goals/${id}`),

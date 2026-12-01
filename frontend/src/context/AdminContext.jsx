@@ -2,6 +2,7 @@
 // AdminContext.jsx - Real API Integration & Demo Fallback
 // ============================================================
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
+import { useLocation } from 'react-router-dom';
 import { applyTranslation } from '../utils/translationHelper';
 import api, { adminAPI, settingsAPI, hrAPI } from '../utils/apiService';
 import { DEFAULT_EMPLOYEE_FIELD_CONFIG, DEFAULT_CUSTOM_FIELDS } from '../utils/frontendMockData';
@@ -455,74 +456,62 @@ export const AdminProvider = ({ children, user }) => {
     }
   }, []);
 
-  const refreshAll = useCallback(async () => {
-    if (!user || !(user.role === 'ADMIN' || user.role === 'SUPERADMIN' || user.role === 'HR')) return;
-    try {
-      await Promise.all([
-        fetchUsers(),
-        fetchDepartments(),
-        fetchLocations(),
-        fetchPayroll(),
-        fetchAuditLogs(),
-        fetchPolicies(),
-        fetchRoles(),
-        fetchRoleHistory(),
-        fetchHolidays(),
-        fetchCalendars(),
-        fetchShifts(),
-        fetchOvertimePolicies(),
-        fetchBenefits(),
-        fetchAiModules(),
-        fetchAiLogs(),
-        fetchIntegrations(),
-        fetchBillingPlan(),
-        fetchInvoices(),
-        fetchPaymentMethod(),
-        fetchPayrollConfig(),
-        fetchIncrementRequests()
-      ]);
-    } catch (e) {
-      console.error('Error during auto-refresh:', e);
-    }
-  }, [user, fetchUsers, fetchDepartments, fetchLocations, fetchPayroll, fetchAuditLogs, fetchPolicies, fetchRoles, fetchRoleHistory, fetchHolidays, fetchCalendars, fetchShifts, fetchOvertimePolicies, fetchBenefits, fetchAiModules, fetchAiLogs, fetchIntegrations, fetchBillingPlan, fetchInvoices, fetchPaymentMethod, fetchPayrollConfig, fetchIncrementRequests]);
+  const { pathname } = useLocation();
 
-  // Fetch all resources when user logs in and set up background sync
+  const refreshAll = useCallback(async (targetPath = pathname) => {
+    if (!user || !(user.role === 'ADMIN' || user.role === 'SUPERADMIN' || user.role === 'HR')) return;
+    const path = String(targetPath || '');
+    try {
+      if (path.startsWith('/admin/departments')) {
+        await fetchDepartments();
+      } else if (path.startsWith('/admin/locations')) {
+        await fetchLocations();
+      } else if (path.startsWith('/admin/shifts')) {
+        await fetchShifts();
+      } else if (path.startsWith('/admin/overtime')) {
+        await fetchOvertimePolicies();
+      } else if (path.startsWith('/admin/compliance')) {
+        await fetchPolicies();
+      } else if (path.startsWith('/admin/audit')) {
+        await fetchAuditLogs();
+      } else if (path.startsWith('/admin/settings')) {
+        await Promise.all([fetchRoles(), fetchIntegrations()]);
+      } else if (
+        path.startsWith('/admin/dashboard') ||
+        path.startsWith('/admin/users') ||
+        path.startsWith('/admin/org') ||
+        path.startsWith('/admin/attendance') ||
+        path.startsWith('/admin/resignations') ||
+        path.startsWith('/admin/reimbursements') ||
+        path.startsWith('/admin/reports')
+      ) {
+        await Promise.all([fetchUsers(), fetchDepartments(), fetchLocations()]);
+      }
+    } catch (e) {
+      console.error('Error during route-scoped refresh:', e);
+    }
+  }, [user?.id, user?.role, pathname, fetchUsers, fetchDepartments, fetchLocations, fetchAuditLogs, fetchPolicies, fetchRoles, fetchShifts, fetchOvertimePolicies, fetchIntegrations]);
+
+  // Fetch only the resources needed for the active admin route
   useEffect(() => {
     if (user && (user.role === 'ADMIN' || user.role === 'SUPERADMIN' || user.role === 'HR')) {
-      refreshAll();
-
-      const handleFocus = () => {
-        if (document.visibilityState === 'visible') {
-          refreshAll();
-        }
-      };
+      refreshAll(pathname);
 
       const handleDataUpdate = () => {
-        refreshAll();
+        refreshAll(pathname);
       };
 
-      window.addEventListener('focus', handleFocus);
-      window.addEventListener('visibilitychange', handleFocus);
       window.addEventListener('permissions_updated', handleDataUpdate);
       window.addEventListener('department_updated', handleDataUpdate);
       window.addEventListener('user_updated', handleDataUpdate);
 
-      const interval = setInterval(() => {
-        if (document.visibilityState === 'visible') {
-          refreshAll();
-        }
-      }, 15000);
-
       return () => {
-        window.removeEventListener('focus', handleFocus);
-        window.removeEventListener('visibilitychange', handleFocus);
         window.removeEventListener('permissions_updated', handleDataUpdate);
         window.removeEventListener('department_updated', handleDataUpdate);
         window.removeEventListener('user_updated', handleDataUpdate);
-        clearInterval(interval);
       };
     }
-  }, [user, refreshAll]);
+  }, [user?.id, user?.role, pathname, refreshAll]);
 
 
   // User Actions

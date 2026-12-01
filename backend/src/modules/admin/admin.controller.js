@@ -3,6 +3,7 @@ import { prisma } from '../../config/prisma.js';
 import { asyncHandler, created, fail, ok } from '../../utils/apiResponse.js';
 import { buildPaginationMeta, parsePagination } from '../../utils/pagination.js';
 import { recordAuditLog } from '../../utils/auditLogger.js';
+import { serializeAttendance, serializeUser } from '../../utils/serializers.js';
 
 const getOrgId = (req) => req.user?.organizationId;
 
@@ -133,7 +134,7 @@ export const getAllUsers = asyncHandler(async (req, res) => {
     prisma.user.count({ where }),
   ]);
 
-  return ok(res, users, { pagination: buildPaginationMeta(total, page, limit) });
+  return ok(res, users.map(serializeUser), { pagination: buildPaginationMeta(total, page, limit) });
 });
 
 export const getUserById = asyncHandler(async (req, res) => {
@@ -155,7 +156,7 @@ export const getUserById = asyncHandler(async (req, res) => {
     },
   });
   if (!user) return fail(res, 'User not found', 404);
-  return ok(res, user);
+  return ok(res, serializeUser(user));
 });
 
 export const createUser = asyncHandler(async (req, res) => {
@@ -356,7 +357,7 @@ export const getAllAttendance = asyncHandler(async (req, res) => {
     }),
     prisma.attendanceLog.count({ where }),
   ]);
-  return ok(res, logs, { pagination: buildPaginationMeta(total, page, limit) });
+  return ok(res, logs.map(serializeAttendance), { pagination: buildPaginationMeta(total, page, limit) });
 });
 
 export const getAuditLogs = asyncHandler(async (req, res) => {
@@ -379,7 +380,7 @@ export const getAuditLogs = asyncHandler(async (req, res) => {
     }),
     prisma.auditLog.count({ where }),
   ]);
-  return ok(res, logs, { pagination: buildPaginationMeta(total, page, limit) });
+  return ok(res, logs.map(serializeAttendance), { pagination: buildPaginationMeta(total, page, limit) });
 });
 
 export const updateHoliday = asyncHandler(async (req, res) => {

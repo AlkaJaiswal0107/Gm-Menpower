@@ -5,6 +5,7 @@ import { env } from '../../config/env.js';
 import { asyncHandler, created, fail, ok } from '../../utils/apiResponse.js';
 import { recordAuditLog } from '../../utils/auditLogger.js';
 import { buildRolePermissions, resolveUserPermissions } from '../../utils/permissions.js';
+import { serializeUser } from '../../utils/serializers.js';
 import { loginUser, registerUser } from './auth.service.js';
 
 export const login = asyncHandler(async (req, res) => {
@@ -31,8 +32,7 @@ export const logout = asyncHandler(async (req, res) => {
 });
 
 export const getMe = asyncHandler(async (req, res) => {
-  const { passwordHash: _ignored, ...safeUser } = req.user;
-  return ok(res, safeUser);
+  return ok(res, serializeUser(req.user));
 });
 
 export const getMyPermissions = asyncHandler(async (req, res) => {

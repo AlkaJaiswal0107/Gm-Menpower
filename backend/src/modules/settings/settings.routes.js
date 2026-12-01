@@ -27,4 +27,13 @@ router.put('/', asyncHandler(async (req, res) => {
   return ok(res, merged);
 }));
 
+router.get('/master-currency', asyncHandler(async (req, res) => {
+  const org = await prisma.organization.findUnique({
+    where: { id: req.user.organizationId },
+    select: { settings: true },
+  });
+  const currency = org?.settings?.masterCurrency || 'USD ($) - US Dollar';
+  return ok(res, { currency });
+}));
+
 export default router;

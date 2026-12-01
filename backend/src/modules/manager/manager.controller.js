@@ -1,5 +1,6 @@
 import { prisma } from '../../config/prisma.js';
 import { asyncHandler, created, ok } from '../../utils/apiResponse.js';
+import { serializeAttendance } from '../../utils/serializers.js';
 
 const getOrgId = (req) => req.user?.organizationId;
 
@@ -30,7 +31,7 @@ export const getTeamAttendance = asyncHandler(async (req, res) => {
     include: { user: { select: { id: true, name: true, email: true, employeeProfile: true } }, location: true },
     orderBy: { clockIn: 'desc' },
   });
-  return ok(res, logs);
+  return ok(res, logs.map(serializeAttendance));
 });
 
 export const getTeamLeaves = asyncHandler(async (req, res) => {
