@@ -11,6 +11,10 @@ import settingsRoutes from '../modules/settings/settings.routes.js';
 import workflowRoutes from '../modules/workflows/workflow.routes.js';
 import uploadRoutes from '../modules/upload/upload.routes.js';
 import backupRoutes from '../modules/backups/backup.routes.js';
+import payrollConfigRoutes from '../modules/payroll/payroll.routes.js';
+import candidateRoutes from '../modules/candidate/candidate.routes.js';
+import reimbursementRoutes from '../modules/reimbursements/reimbursement.routes.js';
+import importRoutes from '../modules/import/import.routes.js';
 
 const router = Router();
 
@@ -30,5 +34,9 @@ router.use('/settings', settingsRoutes);
 router.use('/workflows', workflowRoutes);
 router.use('/upload', uploadRoutes);
 router.use('/backups', backupRoutes);
+router.use('/payroll-config', payrollConfigRoutes);
+router.use('/candidate', candidateRoutes);
+router.use('/reimbursements', reimbursementRoutes);
+router.use('/import', importRoutes);
 
 export default router;

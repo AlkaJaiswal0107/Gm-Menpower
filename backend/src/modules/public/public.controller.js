@@ -43,9 +43,29 @@ export const registerOrganization = asyncHandler(async (req, res) => {
 });
 
 export const bookDemo = asyncHandler(async (req, res) => {
-  return created(res, { id: `demo_${Date.now()}`, ...req.body, status: 'Scheduled' });
+  const demo = await prisma.demoRequest.create({
+    data: {
+      name: req.body.name || 'Guest',
+      email: req.body.email,
+      company: req.body.company || null,
+      phone: req.body.phone || null,
+      teamSize: req.body.teamSize || null,
+      notes: req.body.notes || null,
+      status: 'Scheduled',
+    },
+  });
+  return created(res, demo);
 });
 
 export const submitContact = asyncHandler(async (req, res) => {
-  return created(res, { id: `contact_${Date.now()}`, ...req.body, status: 'Received' });
+  const inquiry = await prisma.contactInquiry.create({
+    data: {
+      name: req.body.name || 'Guest',
+      email: req.body.email,
+      subject: req.body.subject || null,
+      message: req.body.message || '',
+      status: 'Received',
+    },
+  });
+  return created(res, inquiry);
 });

@@ -289,3 +289,53 @@ export const createReimbursement = asyncHandler(async (req, res) => {
   });
   return created(res, item);
 });
+
+export const getLeaveBalance = asyncHandler(async (req, res) => {
+  const approvedLeaves = await prisma.leaveRequest.findMany({
+    where: { userId: req.user.id, status: 'APPROVED' },
+  });
+  const used = (type) =>
+    approvedLeaves
+      .filter((l) => String(l.leaveType).toLowerCase().includes(type))
+      .reduce((sum, l) => sum + (Number(l.totalDays) || 0), 0);
+
+  return ok(res, {
+    sick: Math.max(0, 6 - used('sick')),
+    annual: Math.max(0, 12 - used('annual')),
+    casual: Math.max(0, 5 - used('casual')),
+    unpaid: used('unpaid'),
+  });
+});
+
+export const acknowledgePolicy = asyncHandler(async (req, res) => {
+  const ack = await prisma.policyAcknowledgement.upsert({
+    where: {
+      policyId_userId: { policyId: req.params.id, userId: req.user.id },
+    },
+    update: { acknowledgedAt: new Date() },
+    create: { policyId: req.params.id, userId: req.user.id },
+  });
+  return ok(res, ack);
+});
+
+export const getEmployeeBenefits = asyncHandler(async (req, res) => {
+  const [availablePlans, enrollments, claims] = await Promise.all([
+    prisma.benefitPlan.findMany({ where: { organizationId: req.user.organizationId, isActive: true } }),
+    prisma.benefitEnrollment.findMany({ where: { userId: req.user.id }, include: { plan: true } }),
+    prisma.reimbursement.findMany({ where: { userId: req.user.id }, orderBy: { createdAt: 'desc' } }),
+  ]);
+  return ok(res, {
+    availablePlans,
+    enrolledPlans: enrollments.map((e) => e.plan),
+    claims,
+  });
+});
+
+export const enrollBenefit = asyncHandler(async (req, res) => {
+  const enrollment = await prisma.benefitEnrollment.upsert({
+    where: { userId_planId: { userId: req.user.id, planId: req.params.id } },
+    update: { status: 'Enrolled' },
+    create: { userId: req.user.id, planId: req.params.id },
+  });
+  return created(res, enrollment);
+});

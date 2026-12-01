@@ -17,6 +17,24 @@ import {
   updateJob,
   updateTicketStatus,
 } from './hr.controller.js';
+import {
+  createOffer,
+  createOnboarding,
+  deleteInterview,
+  deleteOffer,
+  deleteOnboarding,
+  finalizePayroll,
+  getIncrementRequests,
+  getInterviews,
+  getOffers,
+  getOnboarding,
+  reviewIncrementRequest,
+  runPayrollBatch,
+  scheduleInterview,
+  updateInterview,
+  updateOffer,
+  updateOnboarding,
+} from '../../controllers/hr.lifecycle.controller.js';
 
 const router = Router();
 
@@ -41,5 +59,25 @@ router.get('/exits', getExits);
 router.patch('/exits/:id', updateExitStatus);
 
 router.get('/payroll/snapshots', getPayrollSnapshots);
+router.post('/payroll/run', runPayrollBatch);
+router.post('/payroll/:id/finalize', finalizePayroll);
+
+router.get('/interviews', getInterviews);
+router.post('/interviews', scheduleInterview);
+router.patch('/interviews/:id', updateInterview);
+router.delete('/interviews/:id', deleteInterview);
+
+router.get('/offers', getOffers);
+router.post('/offers', createOffer);
+router.patch('/offers/:id', updateOffer);
+router.delete('/offers/:id', deleteOffer);
+
+router.get('/onboarding', getOnboarding);
+router.post('/onboarding', createOnboarding);
+router.patch('/onboarding/:id', updateOnboarding);
+router.delete('/onboarding/:id', deleteOnboarding);
+
+router.get('/increments', getIncrementRequests);
+router.patch('/increments/:id/review', reviewIncrementRequest);
 
 export default router;

@@ -40,6 +40,24 @@ import {
   updateShift,
   updateUser,
 } from './admin.controller.js';
+import {
+  createAnnouncement,
+  createBenefit,
+  createCalendar,
+  createIntegration,
+  deleteAttendance,
+  deleteBenefit,
+  deleteCalendar,
+  deleteIntegration,
+  getAnnouncements,
+  getBenefits,
+  getCalendars,
+  getIntegrations,
+  updateAttendance,
+  updateBenefit,
+  updateCalendar,
+  updateIntegration,
+} from '../../controllers/admin.extended.controller.js';
 
 const router = Router();
 
@@ -90,6 +108,26 @@ router.patch('/roles/:id', updateRole);
 router.delete('/roles/:id', deleteRole);
 
 router.get('/attendance', getAllAttendance);
+router.patch('/attendance/:id', updateAttendance);
+router.delete('/attendance/:id', deleteAttendance);
 router.get('/audit-logs', getAuditLogs);
+
+router.get('/calendars', getCalendars);
+router.post('/calendars', createCalendar);
+router.patch('/calendars/:id', updateCalendar);
+router.delete('/calendars/:id', deleteCalendar);
+
+router.get('/benefits', getBenefits);
+router.post('/benefits', createBenefit);
+router.patch('/benefits/:id', updateBenefit);
+router.delete('/benefits/:id', deleteBenefit);
+
+router.get('/announcements', getAnnouncements);
+router.post('/announcements', createAnnouncement);
+
+router.get('/integrations', getIntegrations);
+router.post('/integrations', createIntegration);
+router.patch('/integrations/:id', updateIntegration);
+router.delete('/integrations/:id', deleteIntegration);
 
 export default router;

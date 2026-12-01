@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { authenticate } from '../../middlewares/auth.middleware.js';
 import { upload } from '../../middlewares/upload.middleware.js';
 import {
+  acknowledgePolicy,
   cancelLeave,
   clockIn,
   clockOut,
@@ -10,9 +11,12 @@ import {
   createTicket,
   deleteDocument,
   deleteGoal,
+  enrollBenefit,
   getAttendanceHistory,
   getDashboard,
   getDocuments,
+  getEmployeeBenefits,
+  getLeaveBalance,
   getLeaves,
   getPerformance,
   getProfile,
@@ -40,8 +44,13 @@ router.post('/attendance/clock-out', clockOut);
 router.get('/attendance/history', getAttendanceHistory);
 
 router.get('/leaves', getLeaves);
+router.get('/leaves/balance', getLeaveBalance);
 router.post('/leaves', requestLeave);
 router.delete('/leaves/:id', cancelLeave);
+
+router.post('/policies/:id/acknowledge', acknowledgePolicy);
+router.get('/benefits', getEmployeeBenefits);
+router.post('/benefits/:id/enroll', enrollBenefit);
 
 router.get('/documents', getDocuments);
 router.post('/documents', upload.single('file'), uploadDocument);
