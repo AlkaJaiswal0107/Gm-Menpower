@@ -48,7 +48,7 @@ export const loginUser = async ({ email, password }) => {
   return { token, user: safeUser };
 };
 
-export const registerUser = async ({ email, password, name, role = 'CANDIDATE', organizationId = null }) => {
+export const registerUser = async ({ email, password, name, role = 'CANDIDATE', organizationId = null, allowPrivileged = false }) => {
   const normalizedEmail = String(email || '').trim().toLowerCase();
   const existing = await prisma.user.findUnique({ where: { email: normalizedEmail } });
   if (existing) {
@@ -58,7 +58,8 @@ export const registerUser = async ({ email, password, name, role = 'CANDIDATE', 
   }
 
   const passwordHash = await bcrypt.hash(String(password || 'Password@123'), 10);
-  const upperRole = String(role).toUpperCase();
+  const requestedRole = String(role || 'CANDIDATE').toUpperCase();
+  const upperRole = allowPrivileged ? requestedRole : 'CANDIDATE';
   const displayName = name || normalizedEmail.split('@')[0];
 
   const user = await prisma.user.create({

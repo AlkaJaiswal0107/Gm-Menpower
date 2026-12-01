@@ -763,3 +763,15 @@ model ContactInquiry {
   status    String   @default("Received")
   createdAt DateTime @default(now())
 }
+
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}

@@ -37,6 +37,7 @@ export const registerOrganization = asyncHandler(async (req, res) => {
     name: adminName || 'Admin',
     role: 'ADMIN',
     organizationId: org.id,
+    allowPrivileged: true,
   });
 
   return created(res, { organization: org, ...authResult });
