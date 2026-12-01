@@ -72,7 +72,7 @@ export const employeeAPI = {
   submitBenefitClaim: (data) => API.post('/employee/reimbursements', data),
   enrollBenefitPlan: (data) => API.post(`/employee/benefits/${data?.planId || data?.id}/enroll`, data),
   unenrollBenefitPlan: async (data) => ({ data: { success: true, data } }),
-  getTasks: () => API.get('/manager/tasks').catch(() => ({ data: { success: true, data: [] } })),
+  getTasks: () => API.get('/employee/tasks').catch(() => ({ data: { success: true, data: [] } })),
 
   getTickets: () => API.get('/employee/tickets'),
   createTicket: (data) => API.post('/employee/tickets', data),

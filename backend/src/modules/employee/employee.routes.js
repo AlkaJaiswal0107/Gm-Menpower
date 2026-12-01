@@ -16,8 +16,11 @@ import {
   enrollBenefit,
   getAttendanceHistory,
   getDashboard,
+  getDocumentCategories,
   getDocuments,
+  getDocumentsDashboard,
   getEmployeeBenefits,
+  getEmployeeTasks,
   getLeaveBalance,
   getLeaves,
   getPerformance,
@@ -53,8 +56,11 @@ router.delete('/leaves/:id', cancelLeave);
 router.post('/policies/:id/acknowledge', acknowledgePolicy);
 router.get('/benefits', getEmployeeBenefits);
 router.post('/benefits/:id/enroll', enrollBenefit);
+router.get('/tasks', getEmployeeTasks);
 
 router.get('/documents', getDocuments);
+router.get('/documents/dashboard', getDocumentsDashboard);
+router.get('/document-categories', getDocumentCategories);
 router.post('/documents', upload.single('file'), uploadDocument);
 router.delete('/documents/:id', deleteDocument);
 

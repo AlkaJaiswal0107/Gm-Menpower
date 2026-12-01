@@ -37,7 +37,10 @@ const SuperAdminLayout = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex overflow-x-hidden transition-colors duration-300">
+    <div
+      className="min-h-screen flex overflow-x-hidden transition-colors duration-300 text-[#20264A] dark:text-slate-100 dark:bg-slate-950"
+      style={{ background: 'linear-gradient(135deg, #E9E4FF 0%, #EFEAFF 36%, #E3ECFF 70%, #DCEBFF 100%)' }}
+    >
       <RolePreviewBanner />
       <Toast />
       {/* Desktop sidebar */}

@@ -21,8 +21,25 @@ export const getDashboard = asyncHandler(async (req, res) => {
     }),
   ]);
 
+  const emp = req.user.employeeProfile;
+  const employeeSummary = emp
+    ? {
+        id: emp.id,
+        name: emp.fullName || req.user.name,
+        avatar: req.user.avatar || null,
+        designation: emp.designation || 'Field Operations Associate',
+        department: emp.department?.name || 'Operations',
+        departmentDetails: emp.department || null,
+        location: emp.location?.name || req.user.location?.name || '',
+        locationDetails: emp.location || req.user.location || null,
+        employeeCode: emp.employeeId,
+        shift: emp.shift ? `${emp.shift.name} (${emp.shift.startTime} - ${emp.shift.endTime})` : 'General Day Shift (09:00 - 18:00)',
+        shiftDetails: emp.shift || null,
+      }
+    : null;
+
   return ok(res, {
-    employee: req.user.employeeProfile,
+    employee: employeeSummary,
     locationDetails: req.user.location,
     attendance: {
       isClockedIn: Boolean(todayAttendance && !todayAttendance.clockOut),
@@ -338,4 +355,29 @@ export const enrollBenefit = asyncHandler(async (req, res) => {
     create: { userId: req.user.id, planId: req.params.id },
   });
   return created(res, enrollment);
+});
+
+export const getEmployeeTasks = asyncHandler(async (req, res) => {
+  const tasks = await prisma.task.findMany({
+    where: { assigneeId: req.user.employeeProfile?.id || '' },
+    orderBy: { createdAt: 'desc' },
+  });
+  return ok(res, tasks);
+});
+
+export const getDocumentsDashboard = asyncHandler(async (req, res) => {
+  const docs = await prisma.employeeDocument.findMany({
+    where: { userId: req.user.id },
+    orderBy: { createdAt: 'desc' },
+  });
+  const categoriesCount = new Set(docs.map((d) => d.category)).size || 4;
+  return ok(res, {
+    totalDocuments: docs.length,
+    categoriesCount,
+    recentUploads: docs.slice(0, 5),
+  });
+});
+
+export const getDocumentCategories = asyncHandler(async (_req, res) => {
+  return ok(res, ['Identification', 'Contract', 'Certification', 'Education', 'Other']);
 });

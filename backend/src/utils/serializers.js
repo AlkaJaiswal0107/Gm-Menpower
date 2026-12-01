@@ -32,3 +32,14 @@ export const serializeAttendance = (log) => {
     user: log.user ? serializeUser(log.user) : log.user,
   };
 };
+
+export const serializeEmployeeProfile = (emp) => {
+  if (!emp) return emp;
+  const locObj = emp.location;
+  return {
+    ...emp,
+    location: typeof locObj === 'string' ? locObj : locObj?.name || '',
+    locationDetails: typeof locObj === 'object' ? locObj : null,
+    user: emp.user ? serializeUser(emp.user) : emp.user,
+  };
+};
