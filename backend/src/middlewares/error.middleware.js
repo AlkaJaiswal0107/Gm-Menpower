@@ -8,16 +8,35 @@ export const notFoundHandler = (req, res) => {
 };
 
 export const errorHandler = (err, _req, res, _next) => {
-  const statusCode = err.statusCode || 500;
-  const message = err.message || 'Internal server error';
+  let statusCode = err.statusCode || 500;
+  let message = err.message || 'Internal server error';
+
+  // Sanitize Multer upload errors
+  if (err.name === 'MulterError') {
+    statusCode = 400;
+    message = err.code === 'LIMIT_FILE_SIZE'
+      ? 'Uploaded file exceeds the maximum allowed size limit.'
+      : 'File upload error.';
+  }
+
+  // Sanitize Prisma database errors (never leak DB credentials, schema, or SQL)
+  if (err.code === 'P2002') {
+    statusCode = 409;
+    message = 'A record with this unique value already exists.';
+  } else if (err.code === 'P2025') {
+    statusCode = 404;
+    message = 'Requested record was not found.';
+  } else if (err.code && String(err.code).startsWith('P2')) {
+    statusCode = 400;
+    message = 'Invalid database operation or reference.';
+  }
 
   if (env.nodeEnv === 'development') {
-    console.error('[Error]', err);
+    console.error('[Error]', err.message);
   }
 
   res.status(statusCode).json({
     success: false,
-    message,
-    ...(env.nodeEnv === 'development' && err.stack ? { stack: err.stack } : {}),
+    message: statusCode === 500 && env.nodeEnv === 'production' ? 'Internal server error' : message,
   });
 };
