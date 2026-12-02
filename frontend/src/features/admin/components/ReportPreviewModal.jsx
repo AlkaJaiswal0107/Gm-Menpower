@@ -25,14 +25,7 @@ import { adminAPI } from '../../../utils/apiService';
 import { generateReportPDF, generateReportCSV } from '../../../utils/reportPdfGenerator';
 import { cn } from '../../../utils/cn';
 
-const DEFAULT_EMPLOYEES = [
-  { name: 'John Wick', id: 'EMP-001', email: 'john.wick@testllc.com', department: 'Management', role: 'Senior Director', status: 'Active', salary: 14500 },
-  { name: 'Sarah Connor', id: 'EMP-002', email: 'sarah.connor@testllc.com', department: 'Human Resources', role: 'HR Lead', status: 'Active', salary: 9800 },
-  { name: 'Alice Cooper', id: 'EMP-003', email: 'alice.cooper@testllc.com', department: 'Product & Design', role: 'Senior UI/UX Designer', status: 'Active', salary: 8500 },
-  { name: 'Bob Marley', id: 'EMP-004', email: 'bob.marley@testllc.com', department: 'Engineering', role: 'Senior Fullstack Engineer', status: 'Active', salary: 11200 },
-  { name: 'David Miller', id: 'EMP-005', email: 'david.miller@testllc.com', department: 'Engineering', role: 'Cloud & DevOps Specialist', status: 'Active', salary: 10500 },
-  { name: 'Emma Watson', id: 'EMP-006', email: 'emma.watson@testllc.com', department: 'Finance & Accounts', role: 'Payroll & Tax Analyst', status: 'Active', salary: 9200 }
-];
+const DEFAULT_EMPLOYEES = [];
 
 const ReportPreviewModal = ({ isOpen, onClose, report }) => {
   const adminContext = useAdmin();

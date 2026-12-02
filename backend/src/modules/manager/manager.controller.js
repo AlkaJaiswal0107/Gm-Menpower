@@ -6,14 +6,21 @@ const getOrgId = (req) => req.user?.organizationId;
 
 export const getDashboard = asyncHandler(async (req, res) => {
   const organizationId = getOrgId(req);
-  const [teamSize, pendingLeaveApprovals, openTasks] = await Promise.all([
+  const todayStr = new Date().toISOString().split('T')[0];
+  const [teamSize, presentToday, pendingLeaveApprovals, openTasks] = await Promise.all([
     prisma.employeeProfile.count({ where: { user: { organizationId } } }),
+    prisma.attendanceLog.count({ where: { user: { organizationId }, date: todayStr } }),
     prisma.leaveRequest.count({ where: { user: { organizationId }, status: 'PENDING' } }),
-    prisma.task.count({ where: { status: { not: 'Completed' } } }),
+    prisma.task.count({
+      where: {
+        status: { not: 'Completed' },
+        assignee: { user: { organizationId } },
+      },
+    }),
   ]);
 
   return ok(res, {
-    metrics: { teamSize, presentToday: teamSize, pendingLeaveApprovals, openTasks },
+    metrics: { teamSize, presentToday, pendingLeaveApprovals, openTasks },
   });
 });
 
@@ -51,8 +58,10 @@ export const reviewLeave = asyncHandler(async (req, res) => {
   return ok(res, leave);
 });
 
-export const getTeamTasks = asyncHandler(async (_req, res) => {
+export const getTeamTasks = asyncHandler(async (req, res) => {
+  const organizationId = getOrgId(req);
   const tasks = await prisma.task.findMany({
+    where: { assignee: { user: { organizationId } } },
     include: { assignee: true },
     orderBy: { createdAt: 'desc' },
   });

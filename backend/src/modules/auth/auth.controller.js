@@ -37,13 +37,12 @@ export const getMe = asyncHandler(async (req, res) => {
 
 export const getMyPermissions = asyncHandler(async (req, res) => {
   const role = String(req.user.role || 'EMPLOYEE').toUpperCase();
-  const isSuperAdmin = role === 'SUPERADMIN';
   const permissions = await resolveUserPermissions(req.user);
 
   return ok(res, {
-    isSuperAdmin,
+    isSuperAdmin: false,
     role,
-    roleName: isSuperAdmin ? 'Super Admin' : role,
+    roleName: role,
     permissions,
     employeePermissions: buildRolePermissions('EMPLOYEE'),
     entitlements: req.user.organization?.pricingPlan?.entitlements || [],

@@ -37,8 +37,8 @@ const AppLayout = () => {
 
   return (
     <div
-      className="min-h-screen flex overflow-x-hidden transition-colors duration-300 text-[#20264A] dark:text-slate-100 dark:bg-slate-950"
-      style={{ background: 'linear-gradient(135deg, #E9E4FF 0%, #EFEAFF 36%, #E3ECFF 70%, #DCEBFF 100%)' }}
+      className="min-h-screen flex overflow-x-hidden transition-colors duration-300 text-[#18213A] dark:text-slate-100 dark:bg-slate-950"
+      style={{ background: 'linear-gradient(135deg, #F5F6FF 0%, #EEF0FF 50%, #E8ECFF 100%)' }}
     >
       <RolePreviewBanner />
       {/* Toast Notifications */}

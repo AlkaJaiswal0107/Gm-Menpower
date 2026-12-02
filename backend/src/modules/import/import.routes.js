@@ -4,7 +4,7 @@ import { authorizeRoles } from '../../middlewares/role.middleware.js';
 import { asyncHandler, ok } from '../../utils/apiResponse.js';
 
 const router = Router();
-router.use(authenticate, authorizeRoles('ADMIN', 'HR', 'SUPERADMIN'));
+router.use(authenticate, authorizeRoles('ADMIN', 'HR'));
 
 router.get('/template/:entity', (req, res) => {
   const entity = req.params.entity || 'employees';

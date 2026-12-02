@@ -27,6 +27,12 @@ export const loginUser = async ({ email, password }) => {
     throw err;
   }
 
+  if (user.role === 'SUPERADMIN' || user.role === 'CANDIDATE') {
+    const err = new Error('This role is disabled.');
+    err.statusCode = 403;
+    throw err;
+  }
+
   const isMatch = await bcrypt.compare(String(password || ''), user.passwordHash);
   if (!isMatch) {
     const err = new Error('Invalid email or password');

@@ -17,7 +17,7 @@ import {
 
 const router = Router();
 
-router.use(authenticate, authorizeRoles('MANAGER', 'HR', 'ADMIN', 'SUPERADMIN'));
+router.use(authenticate, authorizeRoles('MANAGER', 'HR', 'ADMIN'));
 
 router.get('/dashboard', getDashboard);
 router.get('/team', getTeam);

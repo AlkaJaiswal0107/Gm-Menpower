@@ -22,18 +22,9 @@ export const useAdmin = () => {
 
 export const AdminProvider = ({ children, user }) => {
   const { getSymbol } = useCurrency();
-  // --- PERSISTENCE HELPERS ---
-  const loadInitialData = (key, defaultData) => {
-    const saved = localStorage.getItem(`hcm_admin_${key}`);
-    return saved ? JSON.parse(saved) : defaultData;
-  };
-
-  const usePersistedState = (key, defaultData) => {
-    const [state, setState] = useState(() => loadInitialData(key, defaultData));
-    useEffect(() => {
-      localStorage.setItem(`hcm_admin_${key}`, JSON.stringify(state));
-    }, [key, state]);
-    return [state, setState];
+  // Database is the single source of truth (no localStorage record caching)
+  const usePersistedState = (_key, defaultData) => {
+    return useState(defaultData);
   };
 
   const [toasts, setToasts] = useState([]);
@@ -141,10 +132,8 @@ export const AdminProvider = ({ children, user }) => {
           manager: u.employeeProfile?.manager?.fullName || 'None',
           lastLogin: u.lastLoginAt 
             ? new Date(u.lastLoginAt).toLocaleDateString() + ' ' + new Date(u.lastLoginAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-            : u.updatedAt 
-            ? new Date(u.updatedAt).toLocaleDateString() + ' ' + new Date(u.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
             : 'Never',
-          img: u.employeeProfile?.avatarUrl || u.candidateProfile?.avatarUrl || '',
+          img: u.avatar || u.employeeProfile?.avatarUrl || u.candidateProfile?.avatarUrl || '',
           baseSalary: u.employeeProfile?.compensationProfile?.baseSalary || u.employeeProfile?.baseSalary || u.baseSalary || 0,
           monthlyCTC: u.employeeProfile?.compensationProfile?.monthlyCTC || u.employeeProfile?.monthlyCTC || u.monthlyCTC || 0,
           salaryType: u.employeeProfile?.salaryType || 'Monthly',
@@ -459,7 +448,7 @@ export const AdminProvider = ({ children, user }) => {
   const { pathname } = useLocation();
 
   const refreshAll = useCallback(async (targetPath = pathname) => {
-    if (!user || !(user.role === 'ADMIN' || user.role === 'SUPERADMIN' || user.role === 'HR')) return;
+    if (!user || !(user.role === 'ADMIN' || user.role === 'HR')) return;
     const path = String(targetPath || '');
     try {
       if (path.startsWith('/admin/departments')) {
@@ -485,7 +474,19 @@ export const AdminProvider = ({ children, user }) => {
         path.startsWith('/admin/reimbursements') ||
         path.startsWith('/admin/reports')
       ) {
-        await Promise.all([fetchUsers(), fetchDepartments(), fetchLocations()]);
+        const [, , , orgRes] = await Promise.all([
+          fetchUsers(),
+          fetchDepartments(),
+          fetchLocations(),
+          adminAPI.getOrganization().catch(() => null),
+        ]);
+        const org = orgRes?.data?.data;
+        if (org?.fieldConfig && typeof org.fieldConfig === 'object') {
+          setEmployeeFieldConfig((prev) => ({ ...prev, ...org.fieldConfig }));
+        }
+        if (Array.isArray(org?.customFields)) {
+          setCustomFields(org.customFields);
+        }
       }
     } catch (e) {
       console.error('Error during route-scoped refresh:', e);
@@ -494,7 +495,7 @@ export const AdminProvider = ({ children, user }) => {
 
   // Fetch only the resources needed for the active admin route
   useEffect(() => {
-    if (user && (user.role === 'ADMIN' || user.role === 'SUPERADMIN' || user.role === 'HR')) {
+    if (user && (user.role === 'ADMIN' || user.role === 'HR')) {
       refreshAll(pathname);
 
       const handleDataUpdate = () => {
@@ -732,14 +733,28 @@ export const AdminProvider = ({ children, user }) => {
     }
   };
 
-  // Employee Required & Custom Field Configuration
+  // Employee Required & Custom Field Configuration (persisted to Organization in DB)
+  const syncOrgFieldConfig = useCallback((nextFieldConfig, nextCustomFields) => {
+    const payload = {};
+    if (nextFieldConfig !== undefined) payload.fieldConfig = nextFieldConfig;
+    if (nextCustomFields !== undefined) payload.customFields = nextCustomFields;
+    adminAPI.updateOrganization(null, payload).catch((err) => {
+      console.error('Failed to persist field config:', err);
+    });
+  }, []);
+
   const updateEmployeeFieldConfig = (updates) => {
-    setEmployeeFieldConfig((prev) => ({ ...prev, ...updates }));
+    setEmployeeFieldConfig((prev) => {
+      const next = { ...prev, ...updates };
+      syncOrgFieldConfig(next, undefined);
+      return next;
+    });
     showToast('Required field rules updated', 'success');
   };
 
   const resetEmployeeFieldConfig = () => {
     setEmployeeFieldConfig(DEFAULT_EMPLOYEE_FIELD_CONFIG);
+    syncOrgFieldConfig(DEFAULT_EMPLOYEE_FIELD_CONFIG, undefined);
     showToast('Field configuration reset to defaults', 'info');
   };
 
@@ -765,17 +780,29 @@ export const AdminProvider = ({ children, user }) => {
             .map((s) => s.trim())
             .filter(Boolean),
     };
-    setCustomFields((prev) => [...prev, newField]);
+    setCustomFields((prev) => {
+      const next = [...prev, newField];
+      syncOrgFieldConfig(undefined, next);
+      return next;
+    });
     showToast(`Custom field "${cleanLabel}" added`, 'success');
     return true;
   };
 
   const updateCustomField = (id, updates) => {
-    setCustomFields((prev) => prev.map((f) => (f.id === id ? { ...f, ...updates } : f)));
+    setCustomFields((prev) => {
+      const next = prev.map((f) => (f.id === id ? { ...f, ...updates } : f));
+      syncOrgFieldConfig(undefined, next);
+      return next;
+    });
   };
 
   const deleteCustomField = (id) => {
-    setCustomFields((prev) => prev.filter((f) => f.id !== id));
+    setCustomFields((prev) => {
+      const next = prev.filter((f) => f.id !== id);
+      syncOrgFieldConfig(undefined, next);
+      return next;
+    });
     showToast('Custom field removed', 'info');
   };
 
@@ -1628,7 +1655,7 @@ export const AdminProvider = ({ children, user }) => {
 
   const value = {
     users, addUser, updateUser, deleteUser, bulkUpdateUsersStatus, bulkDeleteUsers, fetchUsers, changeUserRole, revokeUserRole,
-    departments, addDepartment, updateDepartment, deleteDepartment,
+    departments, fetchDepartments, addDepartment, updateDepartment, deleteDepartment,
     locations, fetchLocations, addLocation, updateLocation, deleteLocation,
     employeeFieldConfig, updateEmployeeFieldConfig, resetEmployeeFieldConfig,
     customFields, addCustomField, updateCustomField, deleteCustomField,

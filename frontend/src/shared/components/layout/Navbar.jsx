@@ -34,15 +34,6 @@ const Navbar = ({ toggleMobileSidebar }) => {
   const location = useLocation();
   const candidateContext = useContext(CandidateContext);
 
-  const breadcrumbs = location.pathname
-    .split('/')
-    .filter(Boolean)
-    .map((seg) =>
-      seg
-        .replace(/-/g, ' ')
-        .replace(/\b\w/g, (c) => c.toUpperCase())
-    );
-
   const handleNavSearchSubmit = (e) => {
     e.preventDefault();
     const q = navSearch.trim().toLowerCase();
@@ -183,7 +174,7 @@ const Navbar = ({ toggleMobileSidebar }) => {
       <header className="sticky top-0 z-50 h-16 bg-white/65 dark:bg-slate-900/90 backdrop-blur-xl shadow-xs border-b border-white/80 dark:border-slate-800 transition-colors duration-300">
         <div className="flex items-center justify-between h-full px-4 sm:px-8 gap-3">
         
-        {/* Left Section: Mobile Toggle + Breadcrumbs */}
+        {/* Left Section: Mobile Toggle */}
         <div className="flex items-center gap-3 min-w-0">
           <button 
             type="button"
@@ -192,23 +183,6 @@ const Navbar = ({ toggleMobileSidebar }) => {
             className="lg:hidden p-2 -ml-2 text-[#20264A] dark:text-slate-300 hover:text-[#5145E5] rounded-lg hover:bg-white/75 dark:hover:bg-slate-800 transition-colors min-h-[40px] min-w-[40px] flex items-center justify-center">
             <Menu size={20} />
           </button>
-
-          <nav aria-label="Breadcrumb" className="hidden sm:flex items-center gap-1.5 text-xs font-semibold text-slate-400 truncate">
-            <Link to={`/${(effectiveRole || user?.role || 'admin').toLowerCase()}/dashboard`} className="text-[#5145E5] hover:underline font-bold">
-              GW Manpower
-            </Link>
-            {breadcrumbs.map((crumb, idx) => (
-              <React.Fragment key={idx}>
-                <ChevronRight size={13} className="text-slate-300 shrink-0" />
-                <span className={cn(
-                  "truncate",
-                  idx === breadcrumbs.length - 1 ? "text-[#20264A] dark:text-white font-bold" : "text-slate-500"
-                )}>
-                  {crumb}
-                </span>
-              </React.Fragment>
-            ))}
-          </nav>
         </div>
 
         {/* Right Section: Search + Notifications + Profile */}

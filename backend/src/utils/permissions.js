@@ -1,7 +1,6 @@
 import { Models } from '../models/index.js';
 
 export const ROLE_MODULES = {
-  SUPERADMIN: ['dashboard', 'organizations', 'users', 'audit_logs', 'settings'],
   ADMIN: [
     'dashboard', 'org_setup', 'departments', 'locations', 'users',
     'roles_permissions', 'shift_management', 'overtime_rules', 'compliance',
@@ -23,7 +22,7 @@ const DEFAULT_ACTIONS = ['view', 'create', 'edit', 'delete', 'approve', 'manage'
 
 export const buildRolePermissions = (role) => {
   const upper = String(role || 'EMPLOYEE').toUpperCase();
-  if (upper === 'SUPERADMIN' || upper === 'ADMIN') return 'FULL_ACCESS';
+  if (upper === 'ADMIN') return 'FULL_ACCESS';
 
   const modules = ROLE_MODULES[upper] || ROLE_MODULES.EMPLOYEE;
   const perms = {};
@@ -35,7 +34,7 @@ export const buildRolePermissions = (role) => {
 
 export const resolveUserPermissions = async (user) => {
   const upperRole = String(user.role || 'EMPLOYEE').toUpperCase();
-  if (upperRole === 'SUPERADMIN' || upperRole === 'ADMIN') {
+  if (upperRole === 'ADMIN') {
     return 'FULL_ACCESS';
   }
 

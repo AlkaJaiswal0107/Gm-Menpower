@@ -48,13 +48,13 @@ const MODULE_TO_FEATURE_MAP = {
  */
 const ProtectedRoute = ({ children, customModule = null, requiredFeature = null }) => {
   const { permissions, loading, isSuperAdmin, roleKey, hasModuleAccess, hasEntitlement } = usePermissionContext();
-  const { currentScope, switchScope, allowedScopes, baseFunctionalScope } = useScope();
+  const { currentScope, switchScope, allowedScopes, baseFunctionalScope } = useScope() || {};
   const { isAuthenticated, loading: authLoading } = useAuth();
   const location = useLocation();
 
   const segments = location.pathname.split('/').filter(Boolean);
   const pathScope = segments[0]?.toLowerCase();
-  const validScopes = ['superadmin', 'admin', 'hr', 'manager', 'employee', 'candidate'];
+  const validScopes = ['admin', 'hr', 'manager', 'employee'];
 
   useEffect(() => {
     if (

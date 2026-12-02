@@ -7,15 +7,98 @@ import { serializeAttendance, serializeUser } from '../../utils/serializers.js';
 
 const getOrgId = (req) => req.user?.organizationId;
 
+const ROLE_ALIASES = {
+  ADMIN: 'ADMIN',
+  HR: 'HR',
+  'HR MANAGER': 'HR',
+  MANAGER: 'MANAGER',
+  EMPLOYEE: 'EMPLOYEE',
+  CANDIDATE: 'CANDIDATE',
+};
+
+const normalizeRole = (role, fallback = 'EMPLOYEE') => {
+  if (!role) return fallback;
+  const key = String(role).trim().toUpperCase();
+  return ROLE_ALIASES[key] || fallback;
+};
+
+const resolveDepartmentId = async (organizationId, departmentId, departmentName) => {
+  if (departmentId) return departmentId;
+  if (!departmentName || !organizationId) return null;
+  const dept = await prisma.department.findFirst({
+    where: { organizationId, name: String(departmentName).trim() },
+    select: { id: true },
+  });
+  return dept?.id || null;
+};
+
+const resolveLocationId = async (organizationId, locationId, locationName) => {
+  if (locationId) return locationId;
+  if (!locationName || !organizationId) return null;
+  const loc = await prisma.location.findFirst({
+    where: { organizationId, name: String(locationName).trim() },
+    select: { id: true },
+  });
+  return loc?.id || null;
+};
+
 export const getDashboardStats = asyncHandler(async (req, res) => {
   const organizationId = getOrgId(req);
-  const [totalEmployees, activeEmployees, totalDepartments, openPositions] = await Promise.all([
-    prisma.user.count({ where: { organizationId, role: { not: 'CANDIDATE' } } }),
-    prisma.user.count({ where: { organizationId, role: { not: 'CANDIDATE' }, isActive: true } }),
+  const now = new Date();
+  const todayStr = now.toISOString().split('T')[0];
+
+  const [totalEmployees, activeEmployees, totalDepartments, totalLocations, presentToday, onLeaveToday, openPositions, recentLogs] = await Promise.all([
+    prisma.user.count({ where: { organizationId, role: { not: 'CANDIDATE' }, employeeProfile: { isNot: null } } }),
+    prisma.user.count({ where: { organizationId, role: { not: 'CANDIDATE' }, employeeProfile: { isNot: null }, isActive: true } }),
     prisma.department.count({ where: { organizationId } }),
+    prisma.location.count({ where: { organizationId } }),
+    prisma.attendanceLog.count({ where: { user: { organizationId }, date: todayStr } }),
+    prisma.leaveRequest.count({
+      where: {
+        user: { organizationId },
+        status: 'APPROVED',
+        startDate: { lte: now },
+        endDate: { gte: now },
+      },
+    }),
     prisma.jobPost.count({ where: { organizationId, isActive: true } }),
+    prisma.attendanceLog.findMany({
+      where: { user: { organizationId } },
+      select: { date: true },
+      orderBy: { clockIn: 'desc' },
+      take: 200,
+    }),
   ]);
-  return ok(res, { totalEmployees, activeEmployees, totalDepartments, openPositions });
+
+  const countsByDate = {};
+  for (const l of recentLogs) {
+    countsByDate[l.date] = (countsByDate[l.date] || 0) + 1;
+  }
+
+  const weeklyAttendance = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(now);
+    d.setDate(now.getDate() - (6 - i));
+    const iso = d.toISOString().split('T')[0];
+    const count = countsByDate[iso] || 0;
+    const pct = totalEmployees > 0 ? Math.min(100, Math.round((count / totalEmployees) * 100)) : 0;
+    return {
+      label: d.toLocaleDateString('en-US', { weekday: 'narrow' }),
+      date: iso,
+      count,
+      pct,
+    };
+  });
+
+  return ok(res, {
+    totalEmployees,
+    activeEmployees,
+    totalDepartments,
+    totalLocations,
+    presentToday,
+    onLeaveToday,
+    openPositions,
+    weeklyAttendance,
+  });
 });
 
 export const getOrganization = asyncHandler(async (req, res) => {
@@ -93,11 +176,14 @@ export const deleteLocation = asyncHandler(async (req, res) => {
 // Users & Employees (with search, role/status/location filter, and pagination)
 export const getAllUsers = asyncHandler(async (req, res) => {
   const { page, limit, skip, search } = parsePagination(req.query);
-  const { role, status, locationId } = req.query;
+  const { role, status, locationId, includeSystem } = req.query;
 
   const where = {
     organizationId: getOrgId(req),
-    ...(role ? { role: String(role).toUpperCase() } : {}),
+    ...(includeSystem === 'true'
+      ? {}
+      : { role: { not: 'CANDIDATE' }, employeeProfile: { isNot: null } }),
+    ...(role ? { role: normalizeRole(role) } : {}),
     ...(status ? { status: String(status) } : {}),
     ...(locationId ? { locationId: String(locationId) } : {}),
     ...(search
@@ -120,12 +206,15 @@ export const getAllUsers = asyncHandler(async (req, res) => {
         role: true,
         isActive: true,
         status: true,
+        avatar: true,
+        lastLoginAt: true,
         locationId: true,
         location: true,
         customFields: true,
         documents: true,
         employeeProfile: { include: { department: true, location: true, shift: true } },
         createdAt: true,
+        updatedAt: true,
       },
       orderBy: { createdAt: 'desc' },
       skip,
@@ -147,12 +236,15 @@ export const getUserById = asyncHandler(async (req, res) => {
       role: true,
       isActive: true,
       status: true,
+      avatar: true,
+      lastLoginAt: true,
       locationId: true,
       location: true,
       customFields: true,
       documents: true,
       employeeProfile: { include: { department: true, location: true, shift: true } },
       createdAt: true,
+      updatedAt: true,
     },
   });
   if (!user) return fail(res, 'User not found', 404);
@@ -160,7 +252,33 @@ export const getUserById = asyncHandler(async (req, res) => {
 });
 
 export const createUser = asyncHandler(async (req, res) => {
-  const { email, password, name, role = 'EMPLOYEE', phone, designation, departmentId, locationId, employeeId, employmentType, baseSalary, customFields } = req.body;
+  const organizationId = getOrgId(req);
+  const {
+    email,
+    password,
+    name,
+    role = 'EMPLOYEE',
+    phone,
+    designation,
+    departmentId,
+    department,
+    locationId,
+    location,
+    employeeId,
+    empId,
+    employmentType,
+    empType,
+    joiningDate,
+    joinDate,
+    baseSalary,
+    shiftId,
+    overtimePolicyId,
+    managerId,
+    avatar,
+    img,
+    status,
+    customFields,
+  } = req.body;
   if (!email) return fail(res, 'Email is required', 400);
 
   const normalizedEmail = String(email).trim().toLowerCase();
@@ -168,66 +286,128 @@ export const createUser = asyncHandler(async (req, res) => {
   if (exists) return fail(res, 'User with this email already exists', 409);
 
   const passwordHash = await bcrypt.hash(password || 'Password@123', 10);
-  const generatedEmpId = employeeId || `EMP-${Date.now().toString().slice(-5)}`;
+  const generatedEmpId = employeeId || empId || `EMP-${Date.now().toString().slice(-5)}`;
+  const resolvedDeptId = await resolveDepartmentId(organizationId, departmentId, department);
+  const resolvedLocId = await resolveLocationId(organizationId, locationId, location);
+  const parsedJoinDate = joiningDate || joinDate ? new Date(joiningDate || joinDate) : null;
+  const resolvedRole = normalizeRole(role, 'EMPLOYEE');
+  const displayName = name || normalizedEmail.split('@')[0];
 
   const user = await prisma.user.create({
     data: {
       email: normalizedEmail,
       passwordHash,
-      name: name || normalizedEmail.split('@')[0],
-      role: String(role).toUpperCase(),
-      organizationId: getOrgId(req),
-      locationId: locationId || null,
+      name: displayName,
+      role: resolvedRole,
+      status: status || 'Active',
+      avatar: avatar || img || null,
+      organizationId,
+      locationId: resolvedLocId,
       customFields: customFields || {},
       employeeProfile: {
         create: {
           employeeId: generatedEmpId,
-          fullName: name || normalizedEmail.split('@')[0],
-          phone,
+          fullName: displayName,
+          phone: phone || null,
           designation: designation || 'Team Member',
-          employmentType: employmentType || 'Full-time',
+          employmentType: employmentType || empType || 'Full-time',
+          joiningDate: parsedJoinDate && !Number.isNaN(parsedJoinDate.getTime()) ? parsedJoinDate : null,
           baseSalary: Number(baseSalary) || 0,
-          departmentId: departmentId || null,
-          locationId: locationId || null,
+          departmentId: resolvedDeptId,
+          locationId: resolvedLocId,
+          shiftId: shiftId || null,
+          overtimePolicyId: overtimePolicyId || null,
+          managerId: managerId || null,
         },
       },
     },
-    include: { employeeProfile: { include: { department: true, location: true } } },
+    include: { location: true, employeeProfile: { include: { department: true, location: true, shift: true } } },
   });
 
-  const { passwordHash: _ignored, ...safeUser } = user;
-  return created(res, safeUser);
+  return created(res, serializeUser(user));
 });
 
 export const updateUser = asyncHandler(async (req, res) => {
-  const { name, role, isActive, status, locationId, customFields, phone, designation, departmentId, employmentType, baseSalary } = req.body;
+  const organizationId = getOrgId(req);
+  const {
+    name,
+    role,
+    isActive,
+    status,
+    locationId,
+    location,
+    customFields,
+    phone,
+    designation,
+    departmentId,
+    department,
+    employmentType,
+    empType,
+    joiningDate,
+    joinDate,
+    employeeId,
+    empId,
+    baseSalary,
+    shiftId,
+    overtimePolicyId,
+    managerId,
+    avatar,
+    img,
+  } = req.body;
+
+  const existing = await prisma.user.findUnique({
+    where: { id: req.params.id },
+    include: { employeeProfile: true },
+  });
+  if (!existing) return fail(res, 'User not found', 404);
+
+  const resolvedDeptId =
+    departmentId !== undefined || department !== undefined
+      ? await resolveDepartmentId(organizationId, departmentId, department)
+      : undefined;
+  const resolvedLocId =
+    locationId !== undefined || location !== undefined
+      ? await resolveLocationId(organizationId, locationId, location)
+      : undefined;
+  const resolvedEmpType = employmentType !== undefined ? employmentType : empType;
+  const rawJoinDate = joiningDate !== undefined ? joiningDate : joinDate;
+  const parsedJoinDate = rawJoinDate ? new Date(rawJoinDate) : undefined;
+  const resolvedEmpId = employeeId !== undefined ? employeeId : empId;
+  const resolvedAvatar = avatar !== undefined ? avatar : img;
+
+  const profileData = {
+    ...(name !== undefined ? { fullName: name } : {}),
+    ...(phone !== undefined ? { phone } : {}),
+    ...(designation !== undefined ? { designation } : {}),
+    ...(resolvedDeptId !== undefined ? { departmentId: resolvedDeptId } : {}),
+    ...(resolvedLocId !== undefined ? { locationId: resolvedLocId } : {}),
+    ...(resolvedEmpType !== undefined ? { employmentType: resolvedEmpType } : {}),
+    ...(parsedJoinDate && !Number.isNaN(parsedJoinDate.getTime()) ? { joiningDate: parsedJoinDate } : {}),
+    ...(resolvedEmpId !== undefined ? { employeeId: resolvedEmpId } : {}),
+    ...(baseSalary !== undefined ? { baseSalary: Number(baseSalary) || 0 } : {}),
+    ...(shiftId !== undefined ? { shiftId: shiftId || null } : {}),
+    ...(overtimePolicyId !== undefined ? { overtimePolicyId: overtimePolicyId || null } : {}),
+    ...(managerId !== undefined ? { managerId: managerId || null } : {}),
+  };
 
   const user = await prisma.user.update({
     where: { id: req.params.id },
     data: {
       ...(name !== undefined ? { name } : {}),
-      ...(role !== undefined ? { role: String(role).toUpperCase() } : {}),
+      ...(role !== undefined ? { role: normalizeRole(role, existing.role) } : {}),
       ...(isActive !== undefined ? { isActive } : {}),
-      ...(status !== undefined ? { status } : {}),
-      ...(locationId !== undefined ? { locationId } : {}),
+      ...(status !== undefined ? { status, isActive: status !== 'Inactive' } : {}),
+      ...(resolvedLocId !== undefined ? { locationId: resolvedLocId } : {}),
+      ...(resolvedAvatar !== undefined ? { avatar: resolvedAvatar } : {}),
       ...(customFields !== undefined ? { customFields } : {}),
-      employeeProfile: {
-        update: {
-          ...(name !== undefined ? { fullName: name } : {}),
-          ...(phone !== undefined ? { phone } : {}),
-          ...(designation !== undefined ? { designation } : {}),
-          ...(departmentId !== undefined ? { departmentId } : {}),
-          ...(locationId !== undefined ? { locationId } : {}),
-          ...(employmentType !== undefined ? { employmentType } : {}),
-          ...(baseSalary !== undefined ? { baseSalary: Number(baseSalary) } : {}),
-        },
-      },
+      ...(existing.employeeProfile && Object.keys(profileData).length > 0
+        ? { employeeProfile: { update: profileData } }
+        : {}),
     },
-    include: { employeeProfile: { include: { department: true, location: true } } },
+    include: { location: true, employeeProfile: { include: { department: true, location: true, shift: true } } },
   });
 
-  const { passwordHash: _ignored, ...safeUser } = user;
-  return ok(res, safeUser);
+  return ok(res, serializeUser(user));
 });
 
 export const toggleUserActive = asyncHandler(async (req, res) => {

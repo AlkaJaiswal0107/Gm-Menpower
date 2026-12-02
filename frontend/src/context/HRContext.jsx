@@ -28,16 +28,6 @@ export const HRProvider = ({ children }) => {
   const [incrementRequests, setIncrementRequests] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    if (offers.length > 0) {
-      localStorage.setItem('hcm_hr_offers', JSON.stringify(offers));
-    }
-  }, [offers]);
-
-  useEffect(() => {
-    localStorage.setItem('hcm_hr_onboarding', JSON.stringify(onboarding));
-  }, [onboarding]);
-
   const showToast = (message, type = 'success') => {
     window.dispatchEvent(new CustomEvent('app_toast', { detail: { message, type } }));
   };

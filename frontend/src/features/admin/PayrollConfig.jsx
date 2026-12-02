@@ -40,75 +40,7 @@ import ConfirmDialog from './components/ConfirmDialog';
 import { cn } from '../../utils/cn';
 import PageHeader from '../../shared/components/ui/PageHeader';
 
-// Standard 6 organization members roster for guaranteed enterprise display
-const STANDARD_ORGANIZATION_MEMBERS = [
-  {
-    id: 'usr_emp_001',
-    name: 'John Wick',
-    empId: 'EMP-001',
-    designation: 'Operations & Project Manager',
-    department: 'Management',
-    email: 'admin@hcm.ai',
-    monthlyCTC: 85000,
-    annualCTC: 1020000,
-    status: 'Active'
-  },
-  {
-    id: 'usr_emp_002',
-    name: 'Sarah Connor',
-    empId: 'EMP-002',
-    designation: 'HR Lead & People Ops',
-    department: 'Human Resources',
-    email: 'hr@hcm.ai',
-    monthlyCTC: 72000,
-    annualCTC: 864000,
-    status: 'Active'
-  },
-  {
-    id: 'usr_emp_003',
-    name: 'Alice Cooper',
-    empId: 'EMP-003',
-    designation: 'Staff Product Manager',
-    department: 'Product & Design',
-    email: 'manager@hcm.ai',
-    monthlyCTC: 95000,
-    annualCTC: 1140000,
-    status: 'Active'
-  },
-  {
-    id: 'usr_emp_004',
-    name: 'Bob Marley',
-    empId: 'EMP-004',
-    designation: 'Senior Fullstack Engineer',
-    department: 'Engineering',
-    email: 'employee@hcm.ai',
-    monthlyCTC: 65000,
-    annualCTC: 780000,
-    status: 'Active'
-  },
-  {
-    id: 'usr_emp_005',
-    name: 'David Miller',
-    empId: 'EMP-005',
-    designation: 'DevOps & Systems Architect',
-    department: 'Engineering',
-    email: 'david.miller@hcm.ai',
-    monthlyCTC: 78000,
-    annualCTC: 936000,
-    status: 'Active'
-  },
-  {
-    id: 'usr_emp_006',
-    name: 'Emma Watson',
-    empId: 'EMP-006',
-    designation: 'Financial Analyst & Compliance',
-    department: 'Finance & Accounts',
-    email: 'emma.watson@hcm.ai',
-    monthlyCTC: 60000,
-    annualCTC: 720000,
-    status: 'Active'
-  }
-];
+const STANDARD_ORGANIZATION_MEMBERS = [];
 
 const PayrollConfig = () => {
   const { showToast, users = [], fetchUsers } = useAdmin();

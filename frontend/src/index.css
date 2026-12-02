@@ -65,9 +65,26 @@ summary,
 .cursor-col-resize { cursor: col-resize !important; }
 .cursor-row-resize { cursor: row-resize !important; }
 
+:root {
+  --color-primary: #5545E8;
+  --color-secondary: #6958F5;
+  --color-lavender: #EEF0FF;
+  --color-bg-soft: #F5F6FF;
+  --color-card: #FFFFFF;
+  --color-text-primary: #18213A;
+  --color-text-secondary: #64708A;
+  --color-border: #E6E8F0;
+  --color-success: #16A36A;
+  --color-warning: #E9A23B;
+  --color-danger: #E05252;
+  --color-info: #4385E8;
+}
+
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    background-color: var(--color-bg-soft);
+    color: var(--color-text-primary);
+    @apply antialiased;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
   }
 }
@@ -132,19 +149,19 @@ summary,
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 text-sm font-bold transition-all active:scale-95 disabled:opacity-50 disabled:pointer-events-none rounded-xl h-[44px] px-5 select-none bg-gradient-to-r from-[#5B4DF0] via-[#5145E5] to-[#2639C8] text-white hover:from-[#6355F5] hover:to-[#1F30B5] shadow-md shadow-[#5145E5]/25;
+    @apply inline-flex items-center justify-center gap-2 text-sm font-bold transition-all active:scale-95 disabled:opacity-50 disabled:pointer-events-none rounded-xl h-[44px] px-5 select-none bg-[#5545E8] text-white hover:bg-[#6958F5] shadow-md shadow-[#5545E8]/25;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 text-sm font-bold transition-all active:scale-95 disabled:opacity-50 disabled:pointer-events-none rounded-xl h-[44px] px-5 select-none bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white shadow-sm;
+    @apply inline-flex items-center justify-center gap-2 text-sm font-bold transition-all active:scale-95 disabled:opacity-50 disabled:pointer-events-none rounded-xl h-[44px] px-5 select-none bg-white dark:bg-slate-900 text-[#18213A] dark:text-slate-300 border border-[#E6E8F0] dark:border-slate-700 hover:bg-[#EEF0FF] dark:hover:bg-slate-800 hover:text-[#5545E8] dark:hover:text-white shadow-sm;
   }
 
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 text-sm font-bold transition-all active:scale-95 disabled:opacity-50 disabled:pointer-events-none rounded-xl h-[44px] px-5 select-none bg-rose-600 text-white hover:bg-rose-700 shadow-md shadow-rose-500/20;
+    @apply inline-flex items-center justify-center gap-2 text-sm font-bold transition-all active:scale-95 disabled:opacity-50 disabled:pointer-events-none rounded-xl h-[44px] px-5 select-none bg-[#E05252] text-white hover:bg-[#c84343] shadow-md shadow-[#E05252]/20;
   }
 
   .btn-success {
-    @apply inline-flex items-center justify-center gap-2 text-sm font-bold transition-all active:scale-95 disabled:opacity-50 disabled:pointer-events-none rounded-xl h-[44px] px-5 select-none bg-emerald-600 text-white hover:bg-emerald-700 shadow-md shadow-emerald-500/20;
+    @apply inline-flex items-center justify-center gap-2 text-sm font-bold transition-all active:scale-95 disabled:opacity-50 disabled:pointer-events-none rounded-xl h-[44px] px-5 select-none bg-[#16A36A] text-white hover:bg-[#128a59] shadow-md shadow-[#16A36A]/20;
   }
 
   .btn-ghost {
@@ -169,11 +186,11 @@ summary,
   }
 
   .input-field, .select-field {
-    @apply w-full pl-4 pr-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all text-slate-900 dark:text-slate-100 h-[44px] text-sm font-medium shadow-2xs;
+    @apply w-full pl-4 pr-4 bg-white dark:bg-slate-900 border border-[#E6E8F0] dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#5545E8]/20 focus:border-[#5545E8] transition-all text-[#18213A] dark:text-slate-100 h-[44px] text-sm font-medium shadow-2xs;
   }
   
   .textarea-field {
-    @apply w-full pl-4 pr-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all text-slate-900 dark:text-slate-100 text-sm font-medium resize-y min-h-[100px] shadow-2xs;
+    @apply w-full pl-4 pr-4 py-3 bg-white dark:bg-slate-900 border border-[#E6E8F0] dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#5545E8]/20 focus:border-[#5545E8] transition-all text-[#18213A] dark:text-slate-100 text-sm font-medium resize-y min-h-[100px] shadow-2xs;
   }
 
   /* Explicit icon padding overrides for inputs with left icons */
@@ -194,31 +211,31 @@ summary,
   /* Base properties duplicated to avoid Tailwind compilation errors with @apply */
 
   .card {
-    @apply bg-white/80 dark:bg-slate-900 backdrop-blur-md p-6 sm:p-8 rounded-2xl border border-white/85 dark:border-slate-800/80 transition-all duration-300 select-none;
-    box-shadow: 0 14px 34px -14px rgba(81, 69, 229, 0.14), 0 4px 12px -4px rgba(32, 38, 74, 0.04);
+    @apply bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-2xl border border-[#E6E8F0] dark:border-slate-800/80 transition-all duration-300 select-none;
+    box-shadow: 0 14px 34px -14px rgba(85, 69, 232, 0.12), 0 4px 12px -4px rgba(24, 33, 58, 0.04);
   }
 
   .hcm-kpi-card {
-    @apply bg-white/80 dark:bg-slate-900 backdrop-blur-md p-6 rounded-2xl border border-white/85 dark:border-slate-800/80 transition-all duration-300 flex flex-col justify-between h-[130px] min-h-[120px] max-h-[140px] select-none hover:-translate-y-0.5;
-    box-shadow: 0 12px 30px -12px rgba(81, 69, 229, 0.14), 0 4px 12px -4px rgba(32, 38, 74, 0.04);
+    @apply bg-white dark:bg-slate-900 p-6 rounded-2xl border border-[#E6E8F0] dark:border-slate-800/80 transition-all duration-300 flex flex-col justify-between h-[130px] min-h-[120px] max-h-[140px] select-none hover:-translate-y-0.5;
+    box-shadow: 0 12px 30px -12px rgba(85, 69, 232, 0.12), 0 4px 12px -4px rgba(24, 33, 58, 0.04);
   }
 
   .card-title {
-    @apply text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest leading-none mb-1.5 block select-none;
+    @apply text-[10px] font-bold text-[#64708A] dark:text-slate-500 uppercase tracking-widest leading-none mb-1.5 block select-none;
   }
 
   .card-value {
-    @apply text-2xl font-bold text-slate-900 dark:text-white tracking-tight leading-none select-none;
+    @apply text-2xl font-bold text-[#18213A] dark:text-white tracking-tight leading-none select-none;
   }
 
   .card-desc {
-    @apply text-xs font-normal text-slate-400 dark:text-slate-500 mt-1 block select-none;
+    @apply text-xs font-normal text-[#64708A] dark:text-slate-500 mt-1 block select-none;
   }
 
   /* Canonical Table System */
   .hcm-table-container {
-    @apply w-full overflow-x-auto rounded-2xl border border-white/85 dark:border-slate-800 bg-white/85 dark:bg-slate-900 backdrop-blur-md;
-    box-shadow: 0 12px 30px -12px rgba(81, 69, 229, 0.10);
+    @apply w-full overflow-x-auto rounded-2xl border border-[#E6E8F0] dark:border-slate-800 bg-white dark:bg-slate-900;
+    box-shadow: 0 12px 30px -12px rgba(85, 69, 232, 0.08);
   }
 
   .hcm-table {
@@ -226,7 +243,7 @@ summary,
   }
 
   .hcm-thead {
-    @apply bg-[#E9E4FF]/55 dark:bg-slate-800/40 border-b border-indigo-100/80 dark:border-slate-800 select-none;
+    @apply bg-[#EEF0FF]/70 dark:bg-slate-800/40 border-b border-[#E6E8F0] dark:border-slate-800 select-none;
   }
 
   .hcm-th {
@@ -295,11 +312,11 @@ summary,
   }
 
   .sidebar-item {
-    @apply flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[#20264A]/80 dark:text-slate-300 transition-all duration-150 hover:bg-white/75 hover:text-[#5145E5] select-none cursor-pointer text-sm font-medium;
+    @apply flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[#18213A]/80 dark:text-slate-300 transition-all duration-150 hover:bg-[#EEF0FF] hover:text-[#5545E8] select-none cursor-pointer text-sm font-medium;
   }
 
   .sidebar-item.sidebar-item-active {
-    @apply bg-white/90 dark:bg-slate-800 backdrop-blur-md text-[#2639C8] dark:text-indigo-300 font-bold hover:bg-white shadow-sm border border-white/90;
+    @apply bg-[#EEF0FF] dark:bg-slate-800 text-[#5545E8] dark:text-indigo-300 font-bold hover:bg-[#EEF0FF] shadow-sm border border-[#E6E8F0];
   }
 }
 

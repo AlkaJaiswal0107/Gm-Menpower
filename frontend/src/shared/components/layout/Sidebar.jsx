@@ -15,7 +15,7 @@ import { useScope } from '../../../context/ScopeContext';
 import { sidebarConfig } from '../../../data/sidebarConfig';
 import { cn } from '../../../utils/cn';
 import { adminAPI } from '../../../utils/apiService';
-import { PeopleSiteMark } from '../common/PeopleSiteLogo';
+import PeopleSiteLogo, { PeopleSiteMark } from '../common/PeopleSiteLogo';
 
 const GroupTitle = ({ title, isExpanded }) => {
   if (!isExpanded) return <div className="h-px bg-slate-200 dark:bg-slate-800 my-4 mx-2" />;
@@ -42,7 +42,7 @@ const MenuItem = ({ item, isExpanded, activeItemRef, onItemClick, isCurrentActiv
           "sidebar-item group relative flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-all duration-150 select-none cursor-pointer text-sm font-medium",
           isCurrentActive
             ? "sidebar-item-active"
-            : "text-[#20264A]/80 dark:text-slate-300 hover:bg-white/75 hover:text-[#5145E5]",
+            : "text-[#18213A]/80 dark:text-slate-300 hover:bg-[#EEF0FF] hover:text-[#5545E8]",
           !isExpanded && "justify-center px-2 py-2.5"
         )
       }
@@ -51,7 +51,7 @@ const MenuItem = ({ item, isExpanded, activeItemRef, onItemClick, isCurrentActiv
         size={19} 
         className={cn(
           "shrink-0 transition-colors duration-150", 
-          isCurrentActive ? "text-[#5145E5] dark:text-indigo-400" : "text-[#20264A]/60 dark:text-slate-400 group-hover:text-[#5145E5]"
+          isCurrentActive ? "text-[#5545E8] dark:text-indigo-400" : "text-[#64708A] dark:text-slate-400 group-hover:text-[#5545E8]"
         )} 
       />
       {isExpanded && (
@@ -408,29 +408,44 @@ const Sidebar = ({ collapsed, setCollapsed, allRoles, onItemClick, isMobile = fa
       )}
     >
       {/* Logo Section */}
-      <div className={cn("px-5 py-4 flex items-center gap-3 shrink-0 border-b border-white/70 dark:border-slate-800", !isExpanded ? "justify-center" : "justify-start")}>
-        {isSuperAdminScope ? (
-          <PeopleSiteMark size={36} />
-        ) : orgBrand.logo ? (
-          <div className="w-9 h-9 rounded-xl bg-white border border-white/80 flex items-center justify-center shrink-0 shadow-sm p-1 overflow-hidden">
-            <img 
-              src={orgBrand.logo} 
-              alt={orgBrand.name}
-              onError={() => setOrgBrand(prev => ({ ...prev, logo: null }))}
-            />
+      <div className={cn("h-16 px-4 py-1.5 flex items-center shrink-0 border-b border-white/70 dark:border-slate-800", !isExpanded ? "justify-center px-2" : "justify-start")}>
+        {!isExpanded ? (
+          orgBrand.logo && !isSuperAdminScope ? (
+            <div className="w-9 h-9 rounded-xl bg-white border border-white/80 flex items-center justify-center shrink-0 shadow-sm p-1 overflow-hidden">
+              <img 
+                src={orgBrand.logo} 
+                alt={orgBrand.name}
+                onError={() => setOrgBrand(prev => ({ ...prev, logo: null }))}
+              />
+            </div>
+          ) : (
+            <PeopleSiteMark size={36} />
+          )
+        ) : orgBrand.logo && !isSuperAdminScope ? (
+          <div className="w-full flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-white border border-white/80 flex items-center justify-center shrink-0 shadow-sm p-1 overflow-hidden">
+              <img 
+                src={orgBrand.logo} 
+                alt={orgBrand.name}
+                onError={() => setOrgBrand(prev => ({ ...prev, logo: null }))}
+              />
+            </div>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              title={orgBrand.name}
+              className="min-w-0 flex flex-col"
+            >
+              <span className="text-[15px] font-black tracking-tight leading-none text-[#0B4B82] dark:text-white truncate uppercase">
+                {orgBrand.name || 'GW MANPOWER'}
+              </span>
+              <span className="text-[7.5px] font-extrabold tracking-[0.07em] text-[#F38B1C] uppercase mt-1 leading-none">
+                CONNECTING TALENT TO OPPORTUNITY
+              </span>
+            </motion.div>
           </div>
         ) : (
-          <PeopleSiteMark size={36} />
-        )}
-        {isExpanded && (
-          <motion.span
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            title={isSuperAdminScope ? 'GW Manpower Platform' : orgBrand.name}
-            className="text-base font-extrabold tracking-tight text-[#20264A] dark:text-white truncate"
-          >
-            {isSuperAdminScope ? 'GW Manpower Platform' : (orgBrand.name || 'GW Manpower')}
-          </motion.span>
+          <PeopleSiteLogo size={38} showWordmark={true} className="justify-start" />
         )}
       </div>
 

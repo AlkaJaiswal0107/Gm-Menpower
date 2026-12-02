@@ -42,8 +42,8 @@ const router = Router();
 
 router.use(authenticate);
 
-const hrAndAdmin = authorizeRoles('HR', 'ADMIN', 'SUPERADMIN');
-const hrManagerAdmin = authorizeRoles('HR', 'MANAGER', 'ADMIN', 'SUPERADMIN');
+const hrAndAdmin = authorizeRoles('HR', 'ADMIN');
+const hrManagerAdmin = authorizeRoles('HR', 'MANAGER', 'ADMIN');
 
 router.get('/jobs', hrAndAdmin, getJobs);
 router.get('/jobs/:id', hrAndAdmin, getJobById);
@@ -65,10 +65,6 @@ router.patch('/tickets/:id/status', hrAndAdmin, updateTicketStatus);
 router.get('/exits', hrManagerAdmin, getExits);
 router.patch('/exits/:id', hrManagerAdmin, updateExitStatus);
 
-router.get('/payroll/snapshots', getPayrollSnapshots);
-router.post('/payroll/run', hrAndAdmin, runPayrollBatch);
-router.post('/payroll/:id/finalize', hrAndAdmin, finalizePayroll);
-
 router.get('/interviews', hrAndAdmin, getInterviews);
 router.post('/interviews', hrAndAdmin, scheduleInterview);
 router.patch('/interviews/:id', hrAndAdmin, updateInterview);
@@ -84,7 +80,7 @@ router.post('/onboarding', hrAndAdmin, createOnboarding);
 router.patch('/onboarding/:id', hrAndAdmin, updateOnboarding);
 router.delete('/onboarding/:id', hrAndAdmin, deleteOnboarding);
 
-router.get('/increments', hrAndAdmin, getIncrementRequests);
-router.patch('/increments/:id/review', hrAndAdmin, reviewIncrementRequest);
+router.get('/increments', hrManagerAdmin, getIncrementRequests);
+router.patch('/increments/:id/review', hrManagerAdmin, reviewIncrementRequest);
 
 export default router;

@@ -360,9 +360,9 @@ const EmployeeAttendance = () => {
     showToast('Attendance report exported successfully');
   };
 
-  const assignedLocName = profile?.location || 'Downtown Client Hub';
-  const siteLat = Number(profile?.locationDetails?.latitude ?? 37.7749);
-  const siteLng = Number(profile?.locationDetails?.longitude ?? -122.4194);
+  const assignedLocName = profile?.location || 'Unassigned';
+  const siteLat = profile?.locationDetails?.latitude != null ? Number(profile.locationDetails.latitude) : null;
+  const siteLng = profile?.locationDetails?.longitude != null ? Number(profile.locationDetails.longitude) : null;
   const siteRadius = Number(profile?.locationDetails?.geofenceRadiusMeters ?? 250);
 
   const calcDistanceMeters = (lat1, lon1, lat2, lon2) => {

@@ -99,15 +99,15 @@ const EmployeeDashboard = () => {
 
       setDashboardData({
         employee: {
-          id: userCached?.id || 'emp-004',
-          name: userCached?.name || userCached?.fullName || 'Bob Marley',
+          id: userCached?.id || '',
+          name: userCached?.name || userCached?.fullName || 'Employee',
           avatar: userCached?.avatar || userCached?.avatarUrl || null,
-          designation: userCached?.designation || userCached?.role || 'Senior Fullstack Engineer',
-          department: typeof userCached?.department === 'string' ? userCached.department : (userCached?.department?.name || 'Engineering'),
-          employeeCode: userCached?.employeeCode || userCached?.employeeId || 'EMP-004',
-          shift: 'General Day Shift (09:00 - 18:00)',
-          shiftDetails: { name: 'General Day Shift', workingHoursMin: 480, startTime: '09:00', endTime: '18:00' },
-          baseSalary: 65000
+          designation: userCached?.designation || userCached?.role || 'Team Member',
+          department: typeof userCached?.department === 'string' ? userCached.department : (userCached?.department?.name || 'Unassigned'),
+          employeeCode: userCached?.employeeCode || userCached?.employeeId || '—',
+          shift: 'No Shift Assigned',
+          shiftDetails: null,
+          baseSalary: 0
         },
         attendance: {
           isClockedIn: isToday ? Boolean(localSession?.isClockedIn) : false,
@@ -116,39 +116,24 @@ const EmployeeDashboard = () => {
           mode: isToday && localSession?.mode ? localSession.mode : 'Office-Based',
           workedSeconds: isToday && localSession?.workedSeconds ? localSession.workedSeconds : 0,
           weeklyHours: [
-            { day: 'Mon', hours: 8.5, logged: true },
-            { day: 'Tue', hours: 8.2, logged: true },
-            { day: 'Wed', hours: 8.0, logged: true },
-            { day: 'Thu', hours: 7.8, logged: true },
-            { day: 'Fri', hours: 8.4, logged: true }
+            { day: 'Mon', hours: 0, logged: false },
+            { day: 'Tue', hours: 0, logged: false },
+            { day: 'Wed', hours: 0, logged: false },
+            { day: 'Thu', hours: 0, logged: false },
+            { day: 'Fri', hours: 0, logged: false }
           ]
         },
         leaveBalance: {
-          total: 24,
-          used: 4,
+          total: 0,
+          used: 0,
           pendingRequests: 0,
           requests: []
         },
-        salary: {
-          netSalary: 54700,
-          month: 'October',
-          status: 'Processed'
-        },
-        goals: [
-          { id: 1, title: 'HCM Enterprise Deployment', progress: 85, dueDate: '2026-11-15' },
-          { id: 2, title: 'Security Audit & Compliance', progress: 100, dueDate: '2026-10-25' }
-        ],
-        tasks: [
-          { id: 1, title: 'Review Q4 Architecture Plan', priority: 'High', status: 'Pending' }
-        ],
-        announcements: [
-          { id: 1, title: 'Company Annual Townhall', date: '2026-11-05', priority: 'High' }
-        ],
-        nextHoliday: {
-          name: 'Thanksgiving / Corporate Holiday',
-          date: '2026-11-26',
-          type: 'National Holiday'
-        }
+        salary: null,
+        goals: [],
+        tasks: [],
+        announcements: [],
+        nextHoliday: null
       });
       setError(null);
     } finally {
@@ -309,8 +294,8 @@ const EmployeeDashboard = () => {
       },
       { 
         label: 'Assigned Location', 
-        value: employee?.location || 'Downtown Client Hub', 
-        trend: employee?.shift || 'General Day Shift', 
+        value: employee?.location || 'Unassigned', 
+        trend: employee?.shift || 'No Shift Assigned', 
         icon: MapPin, 
         color: 'text-indigo-600 dark:text-indigo-400', 
         bg: 'bg-indigo-50 dark:bg-indigo-950/20',
@@ -623,31 +608,31 @@ const EmployeeDashboard = () => {
   return (
     <div className="space-y-8 pb-12 animate-fade-in focus:outline-none px-4 sm:px-0">
       {/* 1. Welcome Header Section with Logged-in Employee */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 p-6 sm:p-8 bg-slate-900 text-white rounded-[2.5rem] relative overflow-hidden shadow-premium text-left">
-        <div className="absolute top-0 right-0 p-8 opacity-[0.03] pointer-events-none">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 p-6 sm:p-8 bg-gradient-to-r from-[#5545E8] to-[#6958F5] text-white rounded-[2.5rem] relative overflow-hidden shadow-premium text-left">
+        <div className="absolute top-0 right-0 p-8 opacity-[0.06] pointer-events-none">
           <User size={160} />
         </div>
         <div className="flex flex-col sm:flex-row items-center gap-6 relative z-10 text-center sm:text-left">
           <img 
-            src={employee.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(employee.name || 'Employee')}&background=4f46e5&color=fff`} 
+            src={employee.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(employee.name || 'Employee')}&background=5545E8&color=fff`} 
             alt="Profile Avatar" 
-            className="w-20 h-20 rounded-[1.75rem] border-2 border-white/25 object-cover shadow-lg shrink-0"
+            className="w-20 h-20 rounded-[1.75rem] border-2 border-white/30 object-cover shadow-lg shrink-0"
           />
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
               <h1 className="hcm-page-title !text-white">
                 Welcome Back, {employee.name ? employee.name.split(' ')[0] : 'Employee'}!
               </h1>
-              <span className="px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest bg-emerald-500 text-white leading-none shadow-[0_0_8px_rgba(16,185,129,0.3)]">
+              <span className="px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest bg-[#16A36A] text-white leading-none shadow-[0_0_8px_rgba(22,163,106,0.3)]">
                 Active
               </span>
             </div>
-            <p className="text-sm font-bold text-slate-350">
-              {employee.designation || 'Staff Associate'} • {employee.department || 'Engineering'}
+            <p className="text-sm font-bold text-white/90">
+              {employee.designation || 'Staff Associate'} • {employee.department || 'Unassigned'}
             </p>
-            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1.5 text-xs text-slate-450 font-bold mt-1">
-              <span className="flex items-center gap-1.5"><Clock size={14}/> Shift: {employee.shift || 'Morning Shift'}</span>
-              <span className="flex items-center gap-1.5"><CalendarDays size={14}/> ID: {employee.employeeCode || 'EMP-001'}</span>
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1.5 text-xs text-white/80 font-bold mt-1">
+              <span className="flex items-center gap-1.5"><Clock size={14}/> Shift: {employee.shift || 'No Shift Assigned'}</span>
+              <span className="flex items-center gap-1.5"><CalendarDays size={14}/> ID: {employee.employeeCode || '—'}</span>
             </div>
           </div>
         </div>
@@ -656,13 +641,14 @@ const EmployeeDashboard = () => {
             onClick={() => navigate('/employee/documents')} 
             leftIcon={FileText}
             variant="ghost"
-            className="border border-white/20 hover:bg-white/10 text-white"
+            className="bg-white/15 border border-white/25 hover:bg-white/25 text-white"
           >
             My Documents
           </Button>
           <Button 
             onClick={() => setShowLeaveModal(true)}
             variant="primary"
+            className="!bg-white !text-[#5545E8] hover:!bg-[#EEF0FF] shadow-md"
             leftIcon={Plus}
           >
             Request Leave

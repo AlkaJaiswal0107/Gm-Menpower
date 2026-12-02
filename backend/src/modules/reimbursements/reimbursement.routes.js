@@ -5,7 +5,7 @@ import { prisma } from '../../config/prisma.js';
 import { asyncHandler, ok } from '../../utils/apiResponse.js';
 
 const router = Router();
-router.use(authenticate, authorizeRoles('ADMIN', 'HR', 'MANAGER', 'SUPERADMIN'));
+router.use(authenticate, authorizeRoles('ADMIN', 'HR', 'MANAGER'));
 
 router.get('/final-approvals', asyncHandler(async (req, res) => {
   const items = await prisma.reimbursement.findMany({

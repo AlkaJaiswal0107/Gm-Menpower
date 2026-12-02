@@ -102,7 +102,6 @@ async function main() {
   });
 
   const demoUsers = [
-    { email: 'superadmin@hcm.ai', name: 'Platform SuperAdmin', role: 'SUPERADMIN', empId: 'SA-001', designation: 'Platform Architect' },
     { email: 'admin@hcm.ai', name: 'John Wick', role: 'ADMIN', empId: 'EMP-001', designation: 'Operations Director' },
     { email: 'hr@hcm.ai', name: 'Sarah Connor', role: 'HR', empId: 'EMP-002', designation: 'HR Operations Manager' },
     { email: 'manager@hcm.ai', name: 'Alice Cooper', role: 'MANAGER', empId: 'EMP-003', designation: 'Site Operations Supervisor' },

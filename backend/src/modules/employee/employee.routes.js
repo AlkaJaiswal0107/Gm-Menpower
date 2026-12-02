@@ -13,6 +13,7 @@ import {
   createTicket,
   deleteDocument,
   deleteGoal,
+  downloadDocument,
   enrollBenefit,
   getAttendanceHistory,
   getDashboard,
@@ -61,6 +62,7 @@ router.get('/tasks', getEmployeeTasks);
 router.get('/documents', getDocuments);
 router.get('/documents/dashboard', getDocumentsDashboard);
 router.get('/document-categories', getDocumentCategories);
+router.get('/documents/:id/download', downloadDocument);
 router.post('/documents', upload.single('file'), uploadDocument);
 router.delete('/documents/:id', deleteDocument);
 

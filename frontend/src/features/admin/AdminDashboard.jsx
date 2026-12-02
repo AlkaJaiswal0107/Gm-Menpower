@@ -133,8 +133,8 @@ const AdminDashboard = () => {
 
    const totalEmps = dashboardStats?.totalEmployees ?? nonCandidateUsers.length;
    const activeEmps = dashboardStats?.activeEmployees ?? nonCandidateUsers.filter(u => u.status === 'Active' || u.isActive !== false).length;
-   const presentCount = dashboardStats?.attendanceSummary?.presentCount ?? Math.max(activeEmps - 1, 0);
-   const onLeaveCount = dashboardStats?.attendanceSummary?.onLeaveCount ?? 1;
+   const presentCount = dashboardStats?.presentToday ?? dashboardStats?.attendanceSummary?.presentCount ?? 0;
+   const onLeaveCount = dashboardStats?.onLeaveToday ?? dashboardStats?.attendanceSummary?.onLeaveCount ?? 0;
    const presentRate = totalEmps > 0 ? Math.min(100, Math.round((presentCount / totalEmps) * 100)) : 0;
 
    // Week strip around selectedDate
@@ -161,26 +161,21 @@ const AdminDashboard = () => {
       setSelectedDate(d.toISOString().split('T')[0]);
    };
 
-   // Attendance Overview curved chart points
+   // Attendance Overview curved chart points (real DB weeklyAttendance)
    const attendanceCurve = useMemo(() => {
-      const basePts = attendancePeriod === 'This Week'
-         ? [
-            { label: 'S', pct: 72 },
-            { label: 'M', pct: 88 },
-            { label: 'T', pct: 84 },
-            { label: 'W', pct: Math.max(68, presentRate || 94) },
-            { label: 'T', pct: 82 },
-            { label: 'F', pct: 91 },
-            { label: 'S', pct: 78 },
-         ]
-         : [
-            { label: 'W1', pct: 81 },
-            { label: 'W2', pct: 87 },
-            { label: 'W3', pct: 84 },
-            { label: 'W4', pct: Math.max(70, presentRate || 92) },
-         ];
-      return basePts;
-   }, [attendancePeriod, presentRate]);
+      if (Array.isArray(dashboardStats?.weeklyAttendance) && dashboardStats.weeklyAttendance.length > 0) {
+         return dashboardStats.weeklyAttendance;
+      }
+      return [
+         { label: 'S', pct: 0 },
+         { label: 'M', pct: 0 },
+         { label: 'T', pct: 0 },
+         { label: 'W', pct: 0 },
+         { label: 'T', pct: 0 },
+         { label: 'F', pct: 0 },
+         { label: 'S', pct: 0 },
+      ];
+   }, [dashboardStats?.weeklyAttendance]);
 
    // Location & Dept distribution
    const distributionItems = useMemo(() => {
@@ -215,11 +210,12 @@ const AdminDashboard = () => {
 
    const recentEmployees = useMemo(() => nonCandidateUsers.slice(0, 4), [nonCandidateUsers]);
    const spotlightLocation = locations[0] || {
-      name: 'Downtown Client Hub',
-      city: 'San Francisco',
-      geofenceRadiusMeters: 250,
+      name: 'No Locations Added',
+      city: 'Add a client site in Locations',
+      geofenceRadiusMeters: 0,
    };
    const spotlightCount = useMemo(() => {
+      if (!spotlightLocation?.id) return 0;
       return nonCandidateUsers.filter(
          u => u.locationId === spotlightLocation.id || (u.location && u.location.toLowerCase() === spotlightLocation.name?.toLowerCase())
       ).length;
@@ -289,7 +285,7 @@ const AdminDashboard = () => {
    ].filter(Boolean);
 
    const orgScore = dashboardStats?.organizationScore !== undefined ? dashboardStats.organizationScore : 100;
-   const adminDisplayName = user?.name || user?.fullName || 'John Wick';
+   const adminDisplayName = user?.name || user?.fullName || 'Admin';
 
    if (orgData && !orgData.setupComplete) {
       return <OrgSetupWizard />;
@@ -768,7 +764,7 @@ const AdminDashboard = () => {
                         Site Spotlight
                      </span>
                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#EDE9FF] text-[#5145E5] text-[10px] font-extrabold">
-                        <Radar size={10} /> {spotlightLocation.geofenceRadiusMeters || 250}m Geofence
+                        <Radar size={10} /> {spotlightLocation.geofenceRadiusMeters ?? 0}m Geofence
                      </span>
                   </div>
 

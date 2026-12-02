@@ -9,22 +9,38 @@ export default {
     extend: {
       colors: {
         primary: {
-          50: '#DCEBFF',
-          100: '#E9E4FF',
-          200: '#C7D8FF',
-          300: '#A8C9FF',
-          400: '#7C74F2',
-          500: '#5B4DF0',
-          600: '#5145E5', // Primary Indigo (LoginPage match)
-          700: '#4338CA',
-          800: '#3134B8',
-          900: '#2639C8', // Deep Blue
-          950: '#20264A', // Dark Text
+          50: '#F5F6FF',
+          100: '#EEF0FF',
+          200: '#D8DCFF',
+          300: '#B5BCFF',
+          400: '#8A84FA',
+          500: '#6958F5', // Secondary Purple
+          600: '#5545E8', // Primary Purple
+          700: '#4536CC',
+          800: '#3529A8',
+          900: '#272085',
+          950: '#18213A', // Primary Text
         },
         lavender: {
-          50: '#EDE9FF',
-          100: '#E2DCFF',
-          500: '#9277F5',
+          50: '#F5F6FF',
+          100: '#EEF0FF',
+          500: '#6958F5',
+        },
+        surface: {
+          soft: '#F5F6FF',
+          lavender: '#EEF0FF',
+          card: '#FFFFFF',
+          border: '#E6E8F0',
+        },
+        ink: {
+          primary: '#18213A',
+          secondary: '#64708A',
+        },
+        status: {
+          success: '#16A36A',
+          warning: '#E9A23B',
+          danger: '#E05252',
+          info: '#4385E8',
         },
         secondary: {
           50: '#fafafa',

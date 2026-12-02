@@ -91,6 +91,22 @@ export const updateIntegration = asyncHandler(async (req, res) => {
 });
 
 export const deleteIntegration = asyncHandler(async (req, res) => {
-  await Models.Integration.delete({ where: { id: req.params.id } });
+  await Models.Integration.deleteMany({ where: { id: req.params.id, organizationId: getOrgId(req) } });
   return ok(res, { deleted: true });
+});
+
+export const getReportSummary = asyncHandler(async (req, res) => {
+  const organizationId = getOrgId(req);
+  const [users, departments, locations, attendance, leaves] = await Promise.all([
+    Models.User.findMany({
+      where: { organizationId, role: { not: 'CANDIDATE' } },
+      select: { id: true, name: true, email: true, role: true, status: true, isActive: true, createdAt: true },
+    }),
+    Models.Department.findMany({ where: { organizationId } }),
+    Models.Location.findMany({ where: { organizationId } }),
+    Models.AttendanceLog.findMany({ where: { user: { organizationId } }, orderBy: { clockIn: 'desc' }, take: 100 }),
+    Models.LeaveRequest.findMany({ where: { user: { organizationId } }, orderBy: { createdAt: 'desc' }, take: 100 }),
+  ]);
+
+  return ok(res, { users, departments, locations, attendance, leaves });
 });

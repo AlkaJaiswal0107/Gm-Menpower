@@ -23,12 +23,10 @@ import PeopleSiteLogo from '../../shared/components/common/PeopleSiteLogo';
 import './LoginPage.css';
 
 const ROLE_ROUTES = {
-  SUPERADMIN: '/superadmin/dashboard',
   ADMIN: '/admin/dashboard',
   HR: '/hr/dashboard',
   MANAGER: '/manager/dashboard',
   EMPLOYEE: '/employee/dashboard',
-  CANDIDATE: '/candidate/dashboard',
 };
 
 const DEMO_ACCOUNTS = [
@@ -718,16 +716,6 @@ const LoginPage = () => {
               </>
             )}
 
-            {/* Preserved Signup Link */}
-            <p className="mt-5 text-center text-xs font-medium text-[#20264A]/65">
-              Don't have an account?{' '}
-              <Link
-                to="/signup"
-                className="text-[#2639C8] font-bold hover:text-[#5145E5] hover:underline transition-all ml-0.5"
-              >
-                Sign up as Candidate
-              </Link>
-            </p>
           </div>
         </motion.main>
       </div>

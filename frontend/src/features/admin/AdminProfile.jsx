@@ -62,17 +62,17 @@ const AdminProfile = () => {
       gender: user?.gender || 'Male',
       address: user?.address || '123 Enterprise Drive',
       city: user?.city || 'San Francisco',
-      country: user?.country || 'USA',
+      country: user?.country || '',
       emergencyContact: user?.emergencyContact || '',
-      bio: user?.bio || 'System Administrator overseeing core infrastructure and security protocols.'
+      bio: user?.bio || ''
     },
     work: {
-      employeeId: user?.employeeId || user?.empId || 'EMP-00142',
-      department: user?.department || 'Engineering & IT',
+      employeeId: user?.employeeId || user?.empId || '—',
+      department: user?.department || 'Unassigned',
       role: displayRole,
-      reportingTo: user?.reportingTo || user?.manager || 'Sarah Connor (CTO)',
-      joiningDate: user?.joiningDate || user?.joinDate || '2021-03-01',
-      location: user?.location || 'SF Office - Floor 4',
+      reportingTo: user?.reportingTo || user?.manager || '—',
+      joiningDate: user?.joiningDate || user?.joinDate || '',
+      location: user?.location || 'Unassigned',
       type: user?.empType || 'Full-Time'
     },
     security: {

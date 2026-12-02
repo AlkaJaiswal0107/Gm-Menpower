@@ -1,11 +1,14 @@
+import path from 'node:path';
+import fs from 'node:fs';
 import { prisma } from '../../config/prisma.js';
+import { env } from '../../config/env.js';
 import { asyncHandler, created, fail, ok } from '../../utils/apiResponse.js';
 import { evaluateGeofence } from '../../utils/geofence.js';
 import { serializeAttendance, serializeUser } from '../../utils/serializers.js';
 
 export const getDashboard = asyncHandler(async (req, res) => {
   const todayStr = new Date().toISOString().split('T')[0];
-  const [todayAttendance, tasks, leaves] = await Promise.all([
+  const [todayAttendance, tasks, leaves, approvedLeaves, announcements] = await Promise.all([
     prisma.attendanceLog.findFirst({
       where: { userId: req.user.id, date: todayStr },
       orderBy: { clockIn: 'desc' },
@@ -19,24 +22,35 @@ export const getDashboard = asyncHandler(async (req, res) => {
       orderBy: { createdAt: 'desc' },
       take: 5,
     }),
+    prisma.leaveRequest.findMany({
+      where: { userId: req.user.id, status: 'APPROVED' },
+    }),
+    prisma.announcement.findMany({
+      where: { organizationId: req.user.organizationId || '' },
+      orderBy: { createdAt: 'desc' },
+      take: 5,
+    }),
   ]);
 
+  const used = (type) =>
+    approvedLeaves
+      .filter((l) => String(l.leaveType).toLowerCase().includes(type))
+      .reduce((sum, l) => sum + (Number(l.totalDays) || 0), 0);
+
   const emp = req.user.employeeProfile;
-  const employeeSummary = emp
-    ? {
-        id: emp.id,
-        name: emp.fullName || req.user.name,
-        avatar: req.user.avatar || null,
-        designation: emp.designation || 'Field Operations Associate',
-        department: emp.department?.name || 'Operations',
-        departmentDetails: emp.department || null,
-        location: emp.location?.name || req.user.location?.name || '',
-        locationDetails: emp.location || req.user.location || null,
-        employeeCode: emp.employeeId,
-        shift: emp.shift ? `${emp.shift.name} (${emp.shift.startTime} - ${emp.shift.endTime})` : 'General Day Shift (09:00 - 18:00)',
-        shiftDetails: emp.shift || null,
-      }
-    : null;
+  const employeeSummary = {
+    id: emp?.id || req.user.id,
+    name: emp?.fullName || req.user.name,
+    avatar: req.user.avatar || null,
+    designation: emp?.designation || req.user.role || 'Team Member',
+    department: emp?.department?.name || 'Unassigned',
+    departmentDetails: emp?.department || null,
+    location: emp?.location?.name || req.user.location?.name || '',
+    locationDetails: emp?.location || req.user.location || null,
+    employeeCode: emp?.employeeId || '—',
+    shift: emp?.shift ? `${emp.shift.name} (${emp.shift.startTime} - ${emp.shift.endTime})` : 'No Shift Assigned',
+    shiftDetails: emp?.shift || null,
+  };
 
   return ok(res, {
     employee: employeeSummary,
@@ -46,9 +60,15 @@ export const getDashboard = asyncHandler(async (req, res) => {
       clockInTime: todayAttendance?.clockIn || null,
       mode: todayAttendance?.mode || 'App Geo Check-in',
     },
-    leaveBalance: { sick: 6, annual: 12, casual: 5, unpaid: 0 },
+    leaveBalance: {
+      sick: Math.max(0, 6 - used('sick')),
+      annual: Math.max(0, 12 - used('annual')),
+      casual: Math.max(0, 5 - used('casual')),
+      unpaid: used('unpaid'),
+    },
     tasks,
     leaves,
+    announcements,
   });
 });
 
@@ -380,4 +400,29 @@ export const getDocumentsDashboard = asyncHandler(async (req, res) => {
 
 export const getDocumentCategories = asyncHandler(async (_req, res) => {
   return ok(res, ['Identification', 'Contract', 'Certification', 'Education', 'Other']);
+});
+
+export const downloadDocument = asyncHandler(async (req, res) => {
+  const doc = await prisma.employeeDocument.findUnique({
+    where: { id: req.params.id },
+    include: { user: { select: { organizationId: true } } },
+  });
+  if (!doc) return fail(res, 'Document not found', 404);
+
+  const isOwner = doc.userId === req.user.id;
+  const isSameOrgAdminOrHr =
+    ['ADMIN', 'HR'].includes(String(req.user.role).toUpperCase()) &&
+    doc.user?.organizationId === req.user.organizationId;
+
+  if (!isOwner && !isSameOrgAdminOrHr) {
+    return fail(res, 'You do not have permission to download this document', 403);
+  }
+
+  if (doc.fileUrl && doc.fileUrl.startsWith('/uploads/')) {
+    const filePath = path.resolve(process.cwd(), env.uploadDir, path.basename(doc.fileUrl));
+    if (fs.existsSync(filePath)) {
+      return res.download(filePath, doc.name);
+    }
+  }
+  return ok(res, doc);
 });

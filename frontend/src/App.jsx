@@ -6,20 +6,7 @@ import { CurrencyProvider } from './hooks/useCurrency';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import { PermissionProvider } from './context/PermissionContext';
 import { AdminProvider } from './context/AdminContext';
-import { SuperAdminProvider } from './context/SuperAdminContext';
 import { ScopeProvider, useScope } from './context/ScopeContext';
-import SuperAdminLayout from './shared/components/layout/SuperAdminLayout';
-import SuperAdminDashboard from './features/superadmin/SuperAdminDashboard';
-import UserManagement from './features/superadmin/UserManagement';
-import GlobalAnalytics from './features/superadmin/GlobalAnalytics';
-import SuperAdminProfile from './features/superadmin/SuperAdminProfile';
-import SuperAdminSettings from './features/superadmin/SuperAdminSettings';
-import PricingManagement from './features/superadmin/PricingManagement';
-import SuperAdminAuditLogs from './features/superadmin/AuditLogs';
-import OrganizationManagement from './features/superadmin/OrganizationManagement';
-import SubscriptionManagement from './features/superadmin/SubscriptionManagement';
-import FeatureManagement from './features/superadmin/FeatureManagement';
-import UsageAnalytics from './features/superadmin/UsageAnalytics';
 
 
 import { HRProvider } from './context/HRContext';
@@ -30,7 +17,6 @@ import { applyTranslation } from './utils/translationHelper';
 
 // Layout & Auth
 import LoginPage from './features/auth/LoginPage';
-import SignupPage from './features/auth/SignupPage';
 import AppLayout from './shared/components/layout/AppLayout';
 import BookDemo from './features/BookDemo';
 import IdleTimer from './shared/components/common/IdleTimer';
@@ -150,7 +136,6 @@ function App() {
             <AdminProviderWrapper>
               <Routes>
                 <Route path="/login" element={<LoginPage />} />
-            <Route path="/signup" element={<SignupPage />} />
             <Route path="/register-organization" element={<TenantSignup />} />
             <Route path="/setup-password" element={<SetupPassword />} />
 
@@ -220,31 +205,6 @@ function App() {
               <Route path="reimbursements" element={<ManagerReimbursements />} />
             </Route>
 
-            {/* SuperAdmin SaaS Platform Routes */}
-            <Route path="/superadmin" element={
-              <ProtectedRoute>
-                <SuperAdminProvider>
-                  <SuperAdminLayout />
-                </SuperAdminProvider>
-              </ProtectedRoute>
-            }> 
-              <Route index element={<SuperAdminDashboard />} />
-              <Route path="dashboard" element={<SuperAdminDashboard />} />
-              <Route path="organizations" element={<OrganizationManagement />} />
-              <Route path="subscriptions" element={<SubscriptionManagement />} />
-              <Route path="pricing" element={<PricingManagement />} />
-              <Route path="pricing-plans" element={<PricingManagement />} />
-              <Route path="features" element={<FeatureManagement />} />
-              <Route path="usage" element={<UsageAnalytics />} />
-              <Route path="analytics" element={<GlobalAnalytics />} />
-              <Route path="users" element={<UserManagement />} />
-              <Route path="audit" element={<SuperAdminAuditLogs />} />
-              <Route path="audit-logs" element={<SuperAdminAuditLogs />} />
-              <Route path="settings" element={<SuperAdminSettings />} />
-              <Route path="profile" element={<SuperAdminProfile />} />
-              <Route path="global-settings" element={<ApplicationSettings />} />
-            </Route>
-            <Route path="/SUPERADMIN/*" element={<Navigate to="/superadmin" replace />} />
             <Route path="/admin" element={
               <ProtectedRoute>
                 <AdminProviderWrapper>

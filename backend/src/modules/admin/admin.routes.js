@@ -61,6 +61,7 @@ import {
   getBenefits,
   getCalendars,
   getIntegrations,
+  getReportSummary,
   updateAttendance,
   updateBenefit,
   updateCalendar,
@@ -71,9 +72,9 @@ const router = Router();
 
 router.use(authenticate);
 
-const adminOnly = authorizeRoles('ADMIN', 'SUPERADMIN');
-const hrAndAdmin = authorizeRoles('ADMIN', 'SUPERADMIN', 'HR');
-const staffRead = authorizeRoles('ADMIN', 'SUPERADMIN', 'HR', 'MANAGER');
+const adminOnly = authorizeRoles('ADMIN');
+const hrAndAdmin = authorizeRoles('ADMIN', 'HR');
+const staffRead = authorizeRoles('ADMIN', 'HR', 'MANAGER');
 
 router.get('/stats', adminOnly, getDashboardStats);
 router.get('/organization', getOrganization);
@@ -146,5 +147,7 @@ router.get('/integrations', adminOnly, getIntegrations);
 router.post('/integrations', adminOnly, createIntegration);
 router.patch('/integrations/:id', adminOnly, updateIntegration);
 router.delete('/integrations/:id', adminOnly, deleteIntegration);
+
+router.get('/reports/data', hrAndAdmin, getReportSummary);
 
 export default router;

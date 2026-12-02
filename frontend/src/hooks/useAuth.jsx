@@ -12,12 +12,10 @@ const AuthContext = createContext();
 
 // Role → Dashboard URL mapping
 const ROLE_ROUTES = {
-  SUPERADMIN: '/superadmin/dashboard',
   ADMIN: '/admin/dashboard',
   HR: '/hr/dashboard',
   MANAGER: '/manager/dashboard',
   EMPLOYEE: '/employee/dashboard',
-  CANDIDATE: '/candidate/dashboard',
 };
 
 export const AuthProvider = ({ children }) => {

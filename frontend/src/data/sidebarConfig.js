@@ -36,30 +36,6 @@ import {
 } from 'lucide-react';
 
 export const sidebarConfig = {
-  superadmin: [
-    { label: 'Platform Dashboard', icon: LayoutDashboard, path: '/superadmin/dashboard', permission: 'always' },
-    { label: 'Organizations', icon: Building2, path: '/superadmin/organizations', permission: 'always' },
-    { label: 'Subscriptions', icon: CreditCard, path: '/superadmin/subscriptions', permission: 'always' },
-    { label: 'Pricing Plans', icon: Receipt, path: '/superadmin/pricing-plans', permission: 'always' },
-    { label: 'Feature Management', icon: ShieldCheck, path: '/superadmin/features', permission: 'always' },
-    { label: 'Usage Analytics', icon: BarChart2, path: '/superadmin/usage', permission: 'always' },
-    { label: 'Global Users', icon: Users, path: '/superadmin/users', permission: 'always' },
-    { label: 'Security & Audit Logs', icon: FileSearch, path: '/superadmin/audit-logs', permission: 'always' },
-    { label: 'System Settings', icon: Settings, path: '/superadmin/settings', permission: 'always' },
-  ],
-
-  candidate: [
-    { label: 'Dashboard', icon: LayoutDashboard, path: '/candidate/dashboard', permission: 'dashboard' },
-    { label: 'Browse Jobs', icon: Briefcase, path: '/candidate/jobs', permission: 'browse_jobs' },
-    { label: 'My Applications', icon: ClipboardList, path: '/candidate/applications', permission: 'my_applications' },
-    { label: 'Resume Builder', icon: FileText, path: '/candidate/resume', permission: 'resume_builder' },
-    { label: 'AI Resume Score', icon: Star, path: '/candidate/ai-score', permission: 'ai_score' },
-    { label: 'Interview Schedule', icon: Calendar, path: '/candidate/interviews', permission: 'interview_schedule' },
-    { label: 'Offers', icon: Award, path: '/candidate/offers', permission: 'offers' },
-    { label: 'Notifications', icon: Bell, path: '/candidate/notifications', permission: 'notifications' },
-    { label: 'Profile & Settings', icon: Settings, path: '/candidate/settings', permission: 'always' },
-  ],
-
   hr: [
     { label: 'Dashboard', icon: LayoutDashboard, path: '/hr/dashboard', permission: 'dashboard' },
     { label: 'Onboarding', icon: UserCheck, path: '/hr/onboarding', permission: 'onboarding' },

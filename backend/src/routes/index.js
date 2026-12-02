@@ -1,7 +1,6 @@
 import { Router } from 'express';
 import authRoutes from '../modules/auth/auth.routes.js';
 import publicRoutes from '../modules/public/public.routes.js';
-import superadminRoutes from '../modules/superadmin/superadmin.routes.js';
 import adminRoutes from '../modules/admin/admin.routes.js';
 import hrRoutes from '../modules/hr/hr.routes.js';
 import managerRoutes from '../modules/manager/manager.routes.js';
@@ -11,8 +10,6 @@ import settingsRoutes from '../modules/settings/settings.routes.js';
 import workflowRoutes from '../modules/workflows/workflow.routes.js';
 import uploadRoutes from '../modules/upload/upload.routes.js';
 import backupRoutes from '../modules/backups/backup.routes.js';
-import payrollConfigRoutes from '../modules/payroll/payroll.routes.js';
-import candidateRoutes from '../modules/candidate/candidate.routes.js';
 import reimbursementRoutes from '../modules/reimbursements/reimbursement.routes.js';
 import importRoutes from '../modules/import/import.routes.js';
 
@@ -24,7 +21,6 @@ router.get('/health', (_req, res) => {
 
 router.use('/auth', authRoutes);
 router.use('/public', publicRoutes);
-router.use('/superadmin', superadminRoutes);
 router.use('/admin', adminRoutes);
 router.use('/hr', hrRoutes);
 router.use('/manager', managerRoutes);
@@ -34,8 +30,6 @@ router.use('/settings', settingsRoutes);
 router.use('/workflows', workflowRoutes);
 router.use('/upload', uploadRoutes);
 router.use('/backups', backupRoutes);
-router.use('/payroll-config', payrollConfigRoutes);
-router.use('/candidate', candidateRoutes);
 router.use('/reimbursements', reimbursementRoutes);
 router.use('/import', importRoutes);
 

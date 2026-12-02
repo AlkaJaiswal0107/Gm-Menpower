@@ -5,7 +5,7 @@ import { prisma } from '../../config/prisma.js';
 import { asyncHandler, created, ok } from '../../utils/apiResponse.js';
 
 const router = Router();
-router.use(authenticate, authorizeRoles('ADMIN', 'SUPERADMIN'));
+router.use(authenticate, authorizeRoles('ADMIN'));
 
 router.get('/', asyncHandler(async (req, res) => {
   const workflows = await prisma.approvalWorkflow.findMany({

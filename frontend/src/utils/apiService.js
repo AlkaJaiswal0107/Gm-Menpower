@@ -149,10 +149,10 @@ export const managerAPI = {
   updateTeamReview: async (id, data) => ({ data: { success: true, data: { id, ...data } } }),
   deleteTeamReview: async () => ({ data: { success: true, data: { deleted: true } } }),
 
-  getIncrementRequests: async () => ({ data: { success: true, data: [] } }),
+  getIncrementRequests: () => API.get('/hr/increments'),
   requestSalaryIncrement: (data) => employeeAPI.requestIncrement(data),
-  approveIncrementRequest: async () => ({ data: { success: true, data: { approved: true } } }),
-  rejectIncrementRequest: async () => ({ data: { success: true, data: { rejected: true } } }),
+  approveIncrementRequest: (id) => API.patch(`/hr/increments/${id}/review`, { status: 'Approved' }),
+  rejectIncrementRequest: (id) => API.patch(`/hr/increments/${id}/review`, { status: 'Rejected' }),
 
   getResignations: () => API.get('/hr/exits'),
   reviewResignation: (id, data) => API.patch(`/hr/exits/${id}`, data),
@@ -206,7 +206,7 @@ export const hrAPI = {
   deleteOnboarding: (id) => API.delete(`/hr/onboarding/${id}`),
   remindManager: async () => ({ data: { success: true, data: { reminded: true } } }),
   sendWelcomeEmail: async () => ({ data: { success: true, data: { sent: true } } }),
-  getReports: async () => ({ data: { success: true, data: { summary: {}, records: [] } } }),
+  getReports: () => API.get('/admin/reports/data'),
 
   getIncrementRequests: () => API.get('/hr/increments'),
   approveIncrement: (id) => API.patch(`/hr/increments/${id}/review`, { status: 'Approved' }),
@@ -361,7 +361,7 @@ export const adminAPI = {
   getReports: async () => ({ data: { success: true, data: [] } }),
   createReport: async (data) => ({ data: { success: true, data } }),
   deleteReport: async () => ({ data: { success: true, data: { deleted: true } } }),
-  getReportData: async () => ({ data: { success: true, data: {} } }),
+  getReportData: () => API.get('/admin/reports/data'),
 };
 
 // ============================================================

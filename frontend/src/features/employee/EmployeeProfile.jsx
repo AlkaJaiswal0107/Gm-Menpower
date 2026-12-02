@@ -433,9 +433,9 @@ const EmployeeProfile = () => {
 
   const avatarSrc = profileData.avatarUrl || profileData.avatar;
   const userRole = profileData.designation || profileData.user?.role || 'EMPLOYEE';
-  const departmentName = profileData.department?.name || profileData.departmentName || profileData.department || 'Operations';
-  const employeeCode = profileData.employeeId || 'EMP-001';
-  const userEmail = profileData.user?.email || profileData.email || 'employee@hcm.ai';
+  const departmentName = profileData.department?.name || profileData.departmentName || profileData.department || 'Unassigned';
+  const employeeCode = profileData.employeeId || '—';
+  const userEmail = profileData.user?.email || profileData.email || '';
   const residentialAddress = profileData.address || 'Address not specified';
 
   return (
@@ -1035,10 +1035,6 @@ const EmployeeProfile = () => {
                           className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
                         />
                         <datalist id="profile-manager-options">
-                           <option value="Deo John" />
-                           <option value="Alice Cooper" />
-                           <option value="Sarah Connor" />
-                           <option value="Bob Marley" />
                         </datalist>
                      </div>
 

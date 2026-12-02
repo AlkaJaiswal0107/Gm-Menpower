@@ -2,25 +2,31 @@ import React, { createContext, useContext, useState, useEffect, useMemo } from '
 import { useAuth } from '../hooks/useAuth';
 import { usePermissionContext } from './PermissionContext';
 
-const ScopeContext = createContext();
+const DEFAULT_SCOPE_VALUE = {
+  currentScope: 'employee',
+  switchScope: () => {},
+  baseFunctionalScope: 'employee',
+  canSwitchScope: false,
+  allowedScopes: ['employee'],
+};
+
+const ScopeContext = createContext(DEFAULT_SCOPE_VALUE);
 
 const ROLE_ALLOWED_SCOPES = {
-  superadmin: ['superadmin', 'admin', 'hr', 'manager', 'employee', 'candidate'],
   admin: ['admin', 'hr', 'manager', 'employee'],
   hr: ['hr'],
   manager: ['manager'],
   employee: ['employee'],
-  candidate: ['candidate'],
 };
 
 export const ScopeProvider = ({ children }) => {
   const { isAuthenticated, effectiveRole, user } = useAuth();
-  const { roleKey, isSuperAdmin, loading: permLoading } = usePermissionContext();
+  const { roleKey, loading: permLoading } = usePermissionContext();
   
   const [currentScope, setCurrentScope] = useState(null);
   
   // Resolve base functional scope from permission or auth
-  const resolvedRoleKey = isSuperAdmin ? 'superadmin' : (roleKey || effectiveRole?.toLowerCase() || 'employee');
+  const resolvedRoleKey = roleKey || effectiveRole?.toLowerCase() || 'employee';
   
   const allowedScopes = useMemo(() => {
     return ROLE_ALLOWED_SCOPES[resolvedRoleKey] || [resolvedRoleKey];
@@ -74,4 +80,4 @@ export const ScopeProvider = ({ children }) => {
   );
 };
 
-export const useScope = () => useContext(ScopeContext);
+export const useScope = () => useContext(ScopeContext) || DEFAULT_SCOPE_VALUE;
