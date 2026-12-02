@@ -79,10 +79,18 @@ export const getOnboarding = asyncHandler(async (req, res) => {
 });
 
 export const createOnboarding = asyncHandler(async (req, res) => {
+  const { name, email, role, department, location, joiningDate, status, progress, checklist } = req.body;
   const item = await Models.OnboardingItem.create({
     data: {
-      ...req.body,
-      joiningDate: req.body.joiningDate ? new Date(req.body.joiningDate) : null,
+      name: name || 'New Hire',
+      email: email || '',
+      role: role || null,
+      department: department || null,
+      location: location || null,
+      joiningDate: joiningDate ? new Date(joiningDate) : null,
+      status: status || 'In Progress',
+      progress: Number(progress) || 0,
+      ...(checklist !== undefined ? { checklist } : {}),
       organizationId: getOrgId(req),
     },
   });
@@ -90,9 +98,20 @@ export const createOnboarding = asyncHandler(async (req, res) => {
 });
 
 export const updateOnboarding = asyncHandler(async (req, res) => {
+  const { name, email, role, department, location, joiningDate, status, progress, checklist } = req.body;
   const item = await Models.OnboardingItem.update({
     where: { id: req.params.id },
-    data: req.body,
+    data: {
+      ...(name !== undefined ? { name } : {}),
+      ...(email !== undefined ? { email } : {}),
+      ...(role !== undefined ? { role } : {}),
+      ...(department !== undefined ? { department } : {}),
+      ...(location !== undefined ? { location } : {}),
+      ...(joiningDate !== undefined ? { joiningDate: joiningDate ? new Date(joiningDate) : null } : {}),
+      ...(status !== undefined ? { status } : {}),
+      ...(progress !== undefined ? { progress: Number(progress) || 0 } : {}),
+      ...(checklist !== undefined ? { checklist } : {}),
+    },
   });
   return ok(res, item);
 });

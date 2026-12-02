@@ -210,22 +210,28 @@ export const HRProvider = ({ children }) => {
     try {
       const res = await hrAPI.getAllEmployees();
       const raw = res.data?.data || [];
-      const mapped = raw.map(e => ({
-        ...e,
-        id: e.id,
-        name: e.fullName || e.user?.email?.split('@')[0] || 'Employee',
-        fullName: e.fullName,
-        email: e.user?.email || e.email || '',
-        role: e.user?.role || 'EMPLOYEE',
-        designation: e.department?.name || e.user?.role || 'Staff',
-        department: e.department?.name || 'General',
-        avatar: e.avatarUrl || '',
-        joiningDate: e.joiningDate,
-        createdAt: e.createdAt,
-        phone: e.phone,
-        employeeId: e.employeeId,
-        lifecycleStatus: e.lifecycleStatus || 'ACTIVE'
-      }));
+      const mapped = raw.map(e => {
+        const profile = e.employeeProfile || {};
+        const displayName = profile.fullName || e.fullName || e.name || e.email?.split('@')[0] || 'Employee';
+        const deptObj = profile.department || e.department;
+        return {
+          ...e,
+          id: e.id,
+          userId: e.userId || e.id,
+          name: displayName,
+          fullName: displayName,
+          email: e.user?.email || e.email || '',
+          role: e.user?.role || e.role || 'EMPLOYEE',
+          designation: profile.designation || (typeof deptObj === 'object' ? deptObj?.name : deptObj) || e.role || 'Staff',
+          department: typeof deptObj === 'object' ? (deptObj?.name || 'General') : (deptObj || 'General'),
+          avatar: e.avatar || profile.avatarUrl || e.avatarUrl || '',
+          joiningDate: profile.joiningDate || e.joiningDate,
+          createdAt: e.createdAt,
+          phone: profile.phone || e.phone,
+          employeeId: profile.employeeId || e.employeeId,
+          lifecycleStatus: profile.lifecycleStatus || e.lifecycleStatus || 'ACTIVE'
+        };
+      });
       setEmployees(mapped);
     } catch (err) {
       console.error("Failed to fetch employees:", err);
@@ -433,13 +439,9 @@ export const HRProvider = ({ children }) => {
   };
 
   useEffect(() => {
-    fetchJobs();
-    fetchApplications();
-    fetchInterviews();
     fetchEmployees();
     fetchPendingLeaves();
     fetchTickets();
-    fetchOffers();
     fetchOnboarding();
     fetchReports();
     fetchExits();
@@ -850,13 +852,9 @@ export const HRProvider = ({ children }) => {
   const refetch = useCallback(async () => {
     try {
       await Promise.allSettled([
-        fetchJobs(),
-        fetchApplications(),
-        fetchInterviews(),
         fetchEmployees(),
         fetchPendingLeaves(),
         fetchTickets(),
-        fetchOffers(),
         fetchOnboarding(),
         fetchExits(),
         fetchIncrementRequests(),
@@ -864,7 +862,7 @@ export const HRProvider = ({ children }) => {
     } catch (err) {
       console.error('Refetch error:', err);
     }
-  }, [fetchJobs, fetchApplications, fetchInterviews, fetchEmployees, fetchPendingLeaves, fetchTickets, fetchOffers, fetchOnboarding, fetchExits, fetchIncrementRequests]);
+  }, [fetchEmployees, fetchPendingLeaves, fetchTickets, fetchOnboarding, fetchExits, fetchIncrementRequests]);
 
   refetch.fetchJobs = fetchJobs;
   refetch.fetchApplications = fetchApplications;

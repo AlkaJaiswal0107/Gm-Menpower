@@ -13,7 +13,6 @@ const ROLE_ALIASES = {
   'HR MANAGER': 'HR',
   MANAGER: 'MANAGER',
   EMPLOYEE: 'EMPLOYEE',
-  CANDIDATE: 'CANDIDATE',
 };
 
 const normalizeRole = (role, fallback = 'EMPLOYEE') => {
@@ -47,9 +46,9 @@ export const getDashboardStats = asyncHandler(async (req, res) => {
   const now = new Date();
   const todayStr = now.toISOString().split('T')[0];
 
-  const [totalEmployees, activeEmployees, totalDepartments, totalLocations, presentToday, onLeaveToday, openPositions, recentLogs] = await Promise.all([
-    prisma.user.count({ where: { organizationId, role: { not: 'CANDIDATE' }, employeeProfile: { isNot: null } } }),
-    prisma.user.count({ where: { organizationId, role: { not: 'CANDIDATE' }, employeeProfile: { isNot: null }, isActive: true } }),
+  const [totalEmployees, activeEmployees, totalDepartments, totalLocations, presentToday, onLeaveToday, recentLogs] = await Promise.all([
+    prisma.user.count({ where: { organizationId, employeeProfile: { isNot: null } } }),
+    prisma.user.count({ where: { organizationId, employeeProfile: { isNot: null }, isActive: true } }),
     prisma.department.count({ where: { organizationId } }),
     prisma.location.count({ where: { organizationId } }),
     prisma.attendanceLog.count({ where: { user: { organizationId }, date: todayStr } }),
@@ -61,7 +60,6 @@ export const getDashboardStats = asyncHandler(async (req, res) => {
         endDate: { gte: now },
       },
     }),
-    prisma.jobPost.count({ where: { organizationId, isActive: true } }),
     prisma.attendanceLog.findMany({
       where: { user: { organizationId } },
       select: { date: true },
@@ -69,6 +67,7 @@ export const getDashboardStats = asyncHandler(async (req, res) => {
       take: 200,
     }),
   ]);
+  const openPositions = 0;
 
   const countsByDate = {};
   for (const l of recentLogs) {
@@ -101,17 +100,85 @@ export const getDashboardStats = asyncHandler(async (req, res) => {
   });
 });
 
+const serializeOrganization = (org) => {
+  if (!org) return org;
+  const extra = org.settings && typeof org.settings === 'object' ? org.settings : {};
+  return {
+    ...org,
+    legalName: extra.legalName ?? '',
+    websiteUrl: extra.websiteUrl ?? '',
+    taxId: extra.taxId ?? '',
+    primaryEmail: extra.primaryEmail ?? '',
+    supportPhone: extra.supportPhone ?? '',
+    timezone: extra.timezone ?? '',
+    currency: extra.currency ?? '',
+    address: extra.address ?? '',
+  };
+};
+
 export const getOrganization = asyncHandler(async (req, res) => {
   const org = await prisma.organization.findUnique({ where: { id: getOrgId(req) } });
-  return ok(res, org);
+  return ok(res, serializeOrganization(org));
 });
 
 export const updateOrganization = asyncHandler(async (req, res) => {
+  const organizationId = getOrgId(req);
+  const existing = await prisma.organization.findUnique({ where: { id: organizationId } });
+  if (!existing) return fail(res, 'Organization not found', 404);
+
+  const {
+    name,
+    industry,
+    companySize,
+    country,
+    logoUrl,
+    status,
+    plan,
+    setupComplete,
+    fieldConfig,
+    customFields,
+    settings,
+    legalName,
+    websiteUrl,
+    taxId,
+    primaryEmail,
+    supportPhone,
+    timezone,
+    currency,
+    address,
+  } = req.body;
+
+  const existingSettings = existing.settings && typeof existing.settings === 'object' ? existing.settings : {};
+  const mergedSettings = {
+    ...existingSettings,
+    ...(settings && typeof settings === 'object' ? settings : {}),
+    ...(legalName !== undefined ? { legalName } : {}),
+    ...(websiteUrl !== undefined ? { websiteUrl } : {}),
+    ...(taxId !== undefined ? { taxId } : {}),
+    ...(primaryEmail !== undefined ? { primaryEmail } : {}),
+    ...(supportPhone !== undefined ? { supportPhone } : {}),
+    ...(timezone !== undefined ? { timezone } : {}),
+    ...(currency !== undefined ? { currency } : {}),
+    ...(address !== undefined ? { address } : {}),
+  };
+
   const org = await prisma.organization.update({
-    where: { id: getOrgId(req) },
-    data: req.body,
+    where: { id: organizationId },
+    data: {
+      ...(name !== undefined ? { name } : {}),
+      ...(industry !== undefined ? { industry } : {}),
+      ...(companySize !== undefined ? { companySize } : {}),
+      ...(country !== undefined ? { country } : {}),
+      ...(logoUrl !== undefined ? { logoUrl } : {}),
+      ...(status !== undefined ? { status } : {}),
+      ...(plan !== undefined ? { plan } : {}),
+      ...(setupComplete !== undefined ? { setupComplete } : {}),
+      ...(fieldConfig !== undefined ? { fieldConfig } : {}),
+      ...(customFields !== undefined ? { customFields } : {}),
+      settings: mergedSettings,
+    },
   });
-  return ok(res, org);
+  return ok(res, serializeOrganization(org));
 });
 
 // Departments
@@ -182,7 +249,7 @@ export const getAllUsers = asyncHandler(async (req, res) => {
     organizationId: getOrgId(req),
     ...(includeSystem === 'true'
       ? {}
-      : { role: { not: 'CANDIDATE' }, employeeProfile: { isNot: null } }),
+      : { employeeProfile: { isNot: null } }),
     ...(role ? { role: normalizeRole(role) } : {}),
     ...(status ? { status: String(status) } : {}),
     ...(locationId ? { locationId: String(locationId) } : {}),

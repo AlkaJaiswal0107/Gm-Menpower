@@ -45,16 +45,6 @@ router.use(authenticate);
 const hrAndAdmin = authorizeRoles('HR', 'ADMIN');
 const hrManagerAdmin = authorizeRoles('HR', 'MANAGER', 'ADMIN');
 
-router.get('/jobs', hrAndAdmin, getJobs);
-router.get('/jobs/:id', hrAndAdmin, getJobById);
-router.post('/jobs', hrAndAdmin, createJob);
-router.patch('/jobs/:id', hrAndAdmin, updateJob);
-router.delete('/jobs/:id', hrAndAdmin, deleteJob);
-
-router.get('/applications', hrAndAdmin, getApplications);
-router.patch('/applications/:id', hrAndAdmin, updateApplicationStatus);
-router.delete('/applications/:id', hrAndAdmin, deleteApplication);
-
 router.get('/leaves', hrManagerAdmin, getAllLeaves);
 router.patch('/leaves/:id/review', hrManagerAdmin, reviewLeave);
 
@@ -64,16 +54,6 @@ router.patch('/tickets/:id/status', hrAndAdmin, updateTicketStatus);
 
 router.get('/exits', hrManagerAdmin, getExits);
 router.patch('/exits/:id', hrManagerAdmin, updateExitStatus);
-
-router.get('/interviews', hrAndAdmin, getInterviews);
-router.post('/interviews', hrAndAdmin, scheduleInterview);
-router.patch('/interviews/:id', hrAndAdmin, updateInterview);
-router.delete('/interviews/:id', hrAndAdmin, deleteInterview);
-
-router.get('/offers', hrAndAdmin, getOffers);
-router.post('/offers', hrAndAdmin, createOffer);
-router.patch('/offers/:id', hrAndAdmin, updateOffer);
-router.delete('/offers/:id', hrAndAdmin, deleteOffer);
 
 router.get('/onboarding', hrAndAdmin, getOnboarding);
 router.post('/onboarding', hrAndAdmin, createOnboarding);

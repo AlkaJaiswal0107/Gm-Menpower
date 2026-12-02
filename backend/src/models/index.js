@@ -14,7 +14,6 @@ export const Models = {
   WorkCalendar: prisma.workCalendar,
   Holiday: prisma.holiday,
   EmployeeProfile: prisma.employeeProfile,
-  CandidateProfile: prisma.candidateProfile,
   AttendanceLog: prisma.attendanceLog,
   LeaveRequest: prisma.leaveRequest,
   Task: prisma.task,
@@ -26,16 +25,7 @@ export const Models = {
   Policy: prisma.policy,
   PolicyAcknowledgement: prisma.policyAcknowledgement,
   RoleDefinition: prisma.roleDefinition,
-  JobPost: prisma.jobPost,
-  JobApplication: prisma.jobApplication,
-  Interview: prisma.interview,
-  OfferLetter: prisma.offerLetter,
   OnboardingItem: prisma.onboardingItem,
-  PayrollSnapshot: prisma.payrollSnapshot,
-  SalaryStructure: prisma.salaryStructure,
-  SalaryComponent: prisma.salaryComponent,
-  DeductionRule: prisma.deductionRule,
-  TaxRule: prisma.taxRule,
   BenefitPlan: prisma.benefitPlan,
   BenefitEnrollment: prisma.benefitEnrollment,
   Reimbursement: prisma.reimbursement,
@@ -47,7 +37,6 @@ export const Models = {
   BackupRecord: prisma.backupRecord,
   Announcement: prisma.announcement,
   Integration: prisma.integration,
-  Invoice: prisma.invoice,
 };
 
 export default Models;

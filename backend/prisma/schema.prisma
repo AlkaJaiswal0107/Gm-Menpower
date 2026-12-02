@@ -12,7 +12,6 @@ enum UserRole {
   HR
   MANAGER
   EMPLOYEE
-  CANDIDATE
 }
 
 enum OrgStatus {
@@ -71,18 +70,10 @@ model Organization {
   holidays         Holiday[]
   roles            RoleDefinition[]
   policies         Policy[]
-  jobs             JobPost[]
   workflows        ApprovalWorkflow[]
   backups          BackupRecord[]
   auditLogs        AuditLog[]
-  invoices         Invoice[]
-  interviews       Interview[]
-  offerLetters     OfferLetter[]
   onboardingItems  OnboardingItem[]
-  salaryStructures SalaryStructure[]
-  salaryComponents SalaryComponent[]
-  deductionRules   DeductionRule[]
-  taxRules         TaxRule[]
   benefitPlans     BenefitPlan[]
   announcements    Announcement[]
   integrations     Integration[]
@@ -108,7 +99,6 @@ model User {
   customFields      Json?
   lastLoginAt       DateTime?
   employeeProfile   EmployeeProfile?
-  candidateProfile  CandidateProfile?
   attendanceLogs    AttendanceLog[]
   leaves            LeaveRequest[]
   documents         EmployeeDocument[]
@@ -149,22 +139,8 @@ model EmployeeProfile {
   overtimePolicyId String?
   overtimePolicy   OvertimePolicy?   @relation(fields: [overtimePolicyId], references: [id])
   assignedTasks    Task[]
-  payslips         PayrollSnapshot[]
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
-}
-
-model CandidateProfile {
-  id           String           @id @default(cuid())
-  userId       String           @unique
-  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  fullName     String
-  phone        String?
-  resumeUrl    String?          @db.Text
-  skills       Json?
-  applications JobApplication[]
-  createdAt    DateTime         @default(now())
-  updatedAt    DateTime         @updatedAt
 }
 
 model Department {
@@ -410,53 +386,6 @@ model RoleDefinition {
   updatedAt      DateTime     @updatedAt
 }
 
-model JobPost {
-  id             String           @id @default(cuid())
-  organizationId String
-  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  title          String
-  department     String?
-  location       String?
-  employmentType String           @default("Full-time")
-  description    String?          @db.Text
-  status         String           @default("Published")
-  isActive       Boolean          @default(true)
-  applications   JobApplication[]
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
-}
-
-model JobApplication {
-  id            String            @id @default(cuid())
-  jobId         String
-  job           JobPost           @relation(fields: [jobId], references: [id], onDelete: Cascade)
-  candidateId   String?
-  candidate     CandidateProfile? @relation(fields: [candidateId], references: [id])
-  applicantName String
-  email         String
-  phone         String?
-  resumeUrl     String?           @db.Text
-  aiScore       Int?
-  status        String            @default("Applied")
-  appliedAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
-}
-
-model PayrollSnapshot {
-  id          String          @id @default(cuid())
-  employeeId  String
-  employee    EmployeeProfile @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-  month       Int
-  year        Int
-  grossSalary Float
-  deductions  Float           @default(0)
-  netSalary   Float
-  status      String          @default("Draft")
-  breakdown   Json?
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
-}
-
 model Reimbursement {
   id         String   @id @default(cuid())
   userId     String
@@ -544,59 +473,6 @@ model BackupRecord {
   createdAt       DateTime     @default(now())
 }
 
-model Invoice {
-  id             String       @id @default(cuid())
-  organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  amount         Float
-  currency       String       @default("USD")
-  status         String       @default("Paid")
-  billingDate    DateTime     @default(now())
-  createdAt      DateTime     @default(now())
-}
-
-
-model Interview {
-  id             String       @id @default(cuid())
-  organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  candidateName  String
-  candidateEmail String?
-  jobTitle       String?
-  interviewer    String?
-  scheduledAt    DateTime
-  mode           String       @default("Video")
-  meetingLink    String?
-  status         String       @default("Scheduled")
-  feedback       String?      @db.Text
-  rating         Int?
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
-
-  @@index([organizationId, status])
-  @@index([candidateEmail])
-}
-
-model OfferLetter {
-  id             String       @id @default(cuid())
-  organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  candidateName  String
-  candidateEmail String
-  role           String
-  department     String?
-  salary         Float        @default(0)
-  currency       String       @default("USD")
-  joiningDate    DateTime?
-  status         String       @default("Sent")
-  notes          String?      @db.Text
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
-
-  @@index([organizationId, status])
-  @@index([candidateEmail])
-}
-
 model OnboardingItem {
   id             String       @id @default(cuid())
   organizationId String
@@ -614,63 +490,6 @@ model OnboardingItem {
   updatedAt      DateTime     @updatedAt
 
   @@index([organizationId, status])
-}
-
-model SalaryStructure {
-  id             String       @id @default(cuid())
-  organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  name           String
-  description    String?      @db.Text
-  components     Json?
-  isDefault      Boolean      @default(false)
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
-
-  @@index([organizationId])
-}
-
-model SalaryComponent {
-  id             String       @id @default(cuid())
-  organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  name           String
-  type           String       @default("Earning")
-  calcType       String       @default("Percentage")
-  value          Float        @default(0)
-  isTaxable      Boolean      @default(true)
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
-
-  @@index([organizationId])
-}
-
-model DeductionRule {
-  id             String       @id @default(cuid())
-  organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  name           String
-  calcType       String       @default("Percentage")
-  value          Float        @default(0)
-  description    String?      @db.Text
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
-
-  @@index([organizationId])
-}
-
-model TaxRule {
-  id             String       @id @default(cuid())
-  organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  name           String
-  minIncome      Float        @default(0)
-  maxIncome      Float?
-  ratePercent    Float        @default(0)
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
-
-  @@index([organizationId])
 }
 
 model BenefitPlan {

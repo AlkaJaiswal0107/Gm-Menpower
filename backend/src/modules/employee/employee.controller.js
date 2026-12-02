@@ -139,7 +139,7 @@ export const clockOut = asyncHandler(async (req, res) => {
   });
 
   if (!active) {
-    return fail(res, 'No active clock-in session found', 400);
+    return ok(res, { isClockedIn: false, status: 'Not Clocked In', alreadyClockedOut: true }, 'No active clock-in session found');
   }
 
   const updated = await prisma.attendanceLog.update({

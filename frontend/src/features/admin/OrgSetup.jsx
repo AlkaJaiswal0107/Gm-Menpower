@@ -254,7 +254,7 @@ const OrgSetup = () => {
       setIsUploadingLogo(true);
 
       const formData = new FormData();
-      formData.append('logo', file);
+      formData.append('file', file);
 
       try {
          const response = await adminAPI.uploadOrganizationLogo(formData);

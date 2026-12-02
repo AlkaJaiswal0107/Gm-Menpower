@@ -11,7 +11,6 @@ export const loginUser = async ({ email, password }) => {
       organization: { include: { pricingPlan: true } },
       location: true,
       employeeProfile: { include: { department: true, location: true, shift: true } },
-      candidateProfile: true,
     },
   });
 
@@ -64,8 +63,8 @@ export const registerUser = async ({ email, password, name, role = 'CANDIDATE', 
   }
 
   const passwordHash = await bcrypt.hash(String(password || 'Password@123'), 10);
-  const requestedRole = String(role || 'CANDIDATE').toUpperCase();
-  const upperRole = allowPrivileged ? requestedRole : 'CANDIDATE';
+  const requestedRole = String(role || 'EMPLOYEE').toUpperCase();
+  const upperRole = allowPrivileged ? requestedRole : 'EMPLOYEE';
   const displayName = name || normalizedEmail.split('@')[0];
 
   const user = await prisma.user.create({
@@ -75,13 +74,9 @@ export const registerUser = async ({ email, password, name, role = 'CANDIDATE', 
       name: displayName,
       role: upperRole,
       organizationId,
-      ...(upperRole === 'CANDIDATE'
-        ? { candidateProfile: { create: { fullName: displayName } } }
-        : {}),
     },
     include: {
       organization: true,
-      candidateProfile: true,
       employeeProfile: true,
     },
   });

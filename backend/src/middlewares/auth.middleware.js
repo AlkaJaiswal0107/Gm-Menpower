@@ -18,7 +18,6 @@ export const authenticate = async (req, res, next) => {
         organization: true,
         location: true,
         employeeProfile: { include: { department: true, location: true, shift: true } },
-        candidateProfile: true,
       },
     });
 

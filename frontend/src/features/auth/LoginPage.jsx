@@ -438,44 +438,6 @@ const LoginPage = () => {
                     )}
                   </button>
                 </form>
-
-                {/* Demo Login Glass Cards Section */}
-                <div className="mt-4 pt-3.5 border-t border-white/60">
-                  <div className="flex items-center justify-between mb-2">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#20264A]/60">
-                      Quick Demo Access
-                    </p>
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/55 border border-white/80 text-[#5145E5]">
-                      1-Click Sign In
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    {DEMO_ACCOUNTS.map((demo) => {
-                      const RoleIcon = demo.icon;
-                      return (
-                        <button
-                          key={demo.email}
-                          type="button"
-                          disabled={loading}
-                          onClick={() => handleDemoLogin(demo.email)}
-                          className="hcm-demo-glass-card group px-2.5 py-2 rounded-xl text-left transition-all duration-200 cursor-pointer disabled:opacity-50 flex items-center gap-2"
-                        >
-                          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#5145E5]/15 to-[#A8C9FF]/35 border border-white/80 flex items-center justify-center text-[#2639C8] group-hover:text-[#5145E5] shrink-0 transition-colors">
-                            <RoleIcon size={13} />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <span className="block text-[11px] font-extrabold text-[#20264A] leading-tight truncate">
-                              {demo.label}
-                            </span>
-                            <span className="block text-[9px] font-mono text-[#20264A]/60 truncate">
-                              {demo.email}
-                            </span>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
               </>
             )}
 

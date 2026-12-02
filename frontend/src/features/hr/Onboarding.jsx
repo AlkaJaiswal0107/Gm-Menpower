@@ -810,7 +810,9 @@ const Onboarding = () => {
                       onChange={(e) => setFormData({ ...formData, manager: e.target.value })}
                     >
                       <option value="">Select Manager...</option>
-                      {employees.map((emp) => (
+                      {employees
+                        .filter((emp) => ['MANAGER', 'HR', 'ADMIN'].includes(String(emp.role || '').toUpperCase()))
+                        .map((emp) => (
                         <option key={emp.id} value={emp.fullName || emp.name}>
                           {emp.fullName || emp.name} ({emp.designation || emp.role})
                         </option>
