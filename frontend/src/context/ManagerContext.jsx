@@ -3,6 +3,7 @@
 // ManagerContext.jsx - Real API Integration
 // ============================================================
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { useLocation } from 'react-router-dom';
 import { managerAPI, employeeAPI } from '../utils/apiService';
 import { useDateFormat } from '../hooks/useDateFormat';
 
@@ -279,20 +280,42 @@ export const ManagerProvider = ({ children }) => {
     }
   };
 
+  const { pathname } = useLocation();
+
   useEffect(() => {
-    fetchDashboard();
-    fetchProfile();
-    fetchTeam();
-    fetchLeaves();
-    fetchAttendance();
-    fetchTasks();
-    fetchKpis();
-    fetchReviews();
-    fetchDocuments();
-    fetchOrgEmployees();
-    fetchIncrements();
-    fetchResignations();
-  }, [formatDate, fetchDashboard, fetchResignations]);
+    const p = String(pathname || '');
+    if (p.startsWith('/manager/team')) {
+      fetchTeam();
+    } else if (p.startsWith('/manager/attendance')) {
+      fetchAttendance();
+      fetchTeam();
+    } else if (p.startsWith('/manager/approvals')) {
+      fetchLeaves();
+      fetchIncrements();
+    } else if (p.startsWith('/manager/kpi')) {
+      fetchKpis();
+      fetchTeam();
+    } else if (p.startsWith('/manager/tasks')) {
+      fetchTasks();
+      fetchTeam();
+    } else if (p.startsWith('/manager/reviews')) {
+      fetchReviews();
+      fetchTeam();
+    } else if (p.startsWith('/manager/resignations')) {
+      fetchResignations();
+    } else if (p.startsWith('/manager/reports')) {
+      fetchTeam();
+      fetchAttendance();
+      fetchLeaves();
+      fetchTasks();
+    } else if (p.startsWith('/manager/dashboard') || p === '/manager') {
+      fetchDashboard();
+      fetchTeam();
+      fetchLeaves();
+      fetchTasks();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
 
 
   // Sync with employee leave submissions

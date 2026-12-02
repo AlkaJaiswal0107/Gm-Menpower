@@ -2,6 +2,7 @@
 // HRContext.jsx - Real API Integration
 // ============================================================
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { useLocation } from 'react-router-dom';
 import { hrAPI } from '../utils/apiService';
 import { useCurrency } from '../hooks/useCurrency';
 import { useDateFormat } from '../hooks/useDateFormat';
@@ -438,16 +439,32 @@ export const HRProvider = ({ children }) => {
     }
   };
 
+  const { pathname } = useLocation();
+
   useEffect(() => {
-    fetchEmployees();
-    fetchPendingLeaves();
-    fetchTickets();
-    fetchOnboarding();
-    fetchReports();
-    fetchExits();
-    fetchIncrementRequests();
+    const p = String(pathname || '');
+    if (p.startsWith('/hr/onboarding')) {
+      fetchOnboarding();
+      fetchEmployees();
+    } else if (p.startsWith('/hr/offboarding')) {
+      fetchExits();
+    } else if (p.startsWith('/hr/approvals')) {
+      fetchPendingLeaves();
+      fetchIncrementRequests();
+    } else if (p.startsWith('/hr/reports')) {
+      fetchReports();
+      fetchEmployees();
+    } else if (p.startsWith('/hr/messages')) {
+      fetchTickets();
+      fetchEmployees();
+    } else if (p.startsWith('/hr/dashboard') || p === '/hr') {
+      fetchPendingLeaves();
+      fetchOnboarding();
+      fetchExits();
+      fetchIncrementRequests();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [pathname]);
 
   // ── JOB ACTIONS ──
   const addJob = async (job) => {

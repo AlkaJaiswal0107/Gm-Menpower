@@ -99,7 +99,7 @@ export const getReportSummary = asyncHandler(async (req, res) => {
   const organizationId = getOrgId(req);
   const [users, departments, locations, attendance, leaves] = await Promise.all([
     Models.User.findMany({
-      where: { organizationId, role: { not: 'CANDIDATE' } },
+      where: { organizationId },
       select: { id: true, name: true, email: true, role: true, status: true, isActive: true, createdAt: true },
     }),
     Models.Department.findMany({ where: { organizationId } }),

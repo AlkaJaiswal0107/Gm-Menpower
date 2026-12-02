@@ -465,15 +465,9 @@ export const AdminProvider = ({ children, user }) => {
         await fetchAuditLogs();
       } else if (path.startsWith('/admin/settings')) {
         await Promise.all([fetchRoles(), fetchIntegrations()]);
-      } else if (
-        path.startsWith('/admin/dashboard') ||
-        path.startsWith('/admin/users') ||
-        path.startsWith('/admin/org') ||
-        path.startsWith('/admin/attendance') ||
-        path.startsWith('/admin/resignations') ||
-        path.startsWith('/admin/reimbursements') ||
-        path.startsWith('/admin/reports')
-      ) {
+      } else if (path.startsWith('/admin/dashboard')) {
+        await Promise.all([fetchUsers(), fetchDepartments(), fetchLocations()]);
+      } else if (path.startsWith('/admin/users')) {
         const [, , , orgRes] = await Promise.all([
           fetchUsers(),
           fetchDepartments(),
@@ -487,6 +481,10 @@ export const AdminProvider = ({ children, user }) => {
         if (Array.isArray(org?.customFields)) {
           setCustomFields(org.customFields);
         }
+      } else if (path.startsWith('/admin/attendance')) {
+        await Promise.all([fetchUsers(), fetchDepartments(), fetchLocations()]);
+      } else if (path.startsWith('/admin/reports')) {
+        await Promise.all([fetchUsers(), fetchDepartments(), fetchLocations()]);
       }
     } catch (e) {
       console.error('Error during route-scoped refresh:', e);

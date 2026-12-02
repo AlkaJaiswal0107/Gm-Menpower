@@ -75,12 +75,24 @@ const Navbar = ({ toggleMobileSidebar }) => {
     }
   };
 
-  const fetchNotifications = async () => {
+  const fetchNotifications = async (force = false) => {
     const token = localStorage.getItem('hcm_token');
     if (!token) return;
+    const now = Date.now();
+    if (!force && window.__hcmLastNotifTs && now - window.__hcmLastNotifTs < 30000 && window.__hcmLastNotifUser === user?.id) {
+      if (Array.isArray(window.__hcmCachedNotifs)) {
+        setNotifications(window.__hcmCachedNotifs);
+        setUnreadCount(window.__hcmCachedUnread || 0);
+      }
+      return;
+    }
     try {
       const res = await notificationAPI.getNotifications();
       if (res.data?.success) {
+        window.__hcmLastNotifTs = now;
+        window.__hcmLastNotifUser = user?.id;
+        window.__hcmCachedNotifs = res.data.data;
+        window.__hcmCachedUnread = res.data.unreadCount || 0;
         setNotifications(res.data.data);
         setUnreadCount(res.data.unreadCount || 0);
       }
@@ -92,10 +104,10 @@ const Navbar = ({ toggleMobileSidebar }) => {
   };
 
   useEffect(() => {
-    if (user) {
+    if (user?.id) {
       fetchNotifications();
     }
-  }, [user]);
+  }, [user?.id]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {

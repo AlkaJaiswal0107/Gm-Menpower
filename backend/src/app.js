@@ -23,7 +23,7 @@ app.use(
       return callback(err);
     },
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Module-Name'],
     credentials: true,
   })
 );

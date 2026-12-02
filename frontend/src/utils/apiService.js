@@ -3,6 +3,9 @@
 // ============================================================
 
 import { API_BASE_URL, getActiveToken as getToken, httpRequest } from './httpClient';
+import * as moduleApis from '../services/api';
+
+export * from '../services/api';
 
 export const getBackendURL = () => API_BASE_URL;
 export const getActiveToken = getToken;
@@ -36,71 +39,64 @@ export const authAPI = {
 // EMPLOYEE APIs
 // ============================================================
 export const employeeAPI = {
-  getDashboard: () => API.get('/employee/dashboard'),
-  getProfile: () => API.get('/employee/profile'),
-  updateProfile: (data) => API.patch('/employee/profile', data),
+  getDashboard: moduleApis.getEmployeeDashboard,
+  getProfile: moduleApis.getEmployeeProfile,
+  updateProfile: moduleApis.updateEmployeeProfile,
 
-  clockIn: (data = {}) => API.post('/employee/attendance/clock-in', data),
-  clockOut: () => API.post('/employee/attendance/clock-out'),
-  checkIn: (data) => employeeAPI.clockIn(data),
-  checkOut: () => employeeAPI.clockOut(),
-  getCurrentAttendance: async () => {
-    const res = await API.get('/employee/attendance/history');
-    const latest = Array.isArray(res.data?.data) ? res.data.data[0] : null;
-    return { data: { success: true, data: latest || { isClockedIn: false, status: 'Not Clocked In' } } };
-  },
-  getAttendanceHistory: () => API.get('/employee/attendance/history'),
-  getAttendance: () => API.get('/employee/attendance/history'),
+  clockIn: moduleApis.clockInEmployeeAttendance,
+  clockOut: moduleApis.clockOutEmployeeAttendance,
+  checkIn: moduleApis.clockInEmployeeAttendance,
+  checkOut: moduleApis.clockOutEmployeeAttendance,
+  getCurrentAttendance: moduleApis.getCurrentEmployeeAttendance,
+  getAttendanceHistory: moduleApis.getEmployeeAttendance,
+  getAttendance: moduleApis.getEmployeeAttendance,
 
-  getLeaveSummary: () => API.get('/employee/leaves/balance'),
-  getLeaveBalance: () => API.get('/employee/leaves/balance'),
-  getLeaves: () => API.get('/employee/leaves'),
-  requestLeave: (data) => API.post('/employee/leaves', data),
-  applyLeave: (data) => employeeAPI.requestLeave(data),
-  cancelLeave: (id) => API.delete(`/employee/leaves/${id}`),
+  getLeaveSummary: moduleApis.getEmployeeLeaveBalance,
+  getLeaveBalance: moduleApis.getEmployeeLeaveBalance,
+  getLeaves: moduleApis.getEmployeeLeaves,
+  requestLeave: moduleApis.createEmployeeLeave,
+  applyLeave: moduleApis.createEmployeeLeave,
+  cancelLeave: moduleApis.cancelEmployeeLeave,
 
   getPayslips: async () => ({ data: { success: true, data: [] } }),
-  getPerformance: () => API.get('/employee/performance'),
-  createGoal: (data) => API.post('/employee/performance/goals', data),
-  updateGoal: (id, data) => API.patch(`/employee/performance/goals/${id}`, data),
-  updateGoalProgress: (id, progress) => API.patch(`/employee/performance/goals/${id}`, { progress }),
-  deleteGoal: (id) => API.delete(`/employee/performance/goals/${id}`),
-  upsertSkill: (data) => API.post('/employee/performance/skills', data),
-  deleteSkill: (id) => API.delete(`/employee/performance/skills/${id}`),
+  getPerformance: moduleApis.getEmployeePerformance,
+  createGoal: moduleApis.createEmployeeGoal,
+  updateGoal: moduleApis.updateEmployeeGoal,
+  updateGoalProgress: (id, progress) => moduleApis.updateEmployeeGoal(id, { progress }),
+  deleteGoal: moduleApis.deleteEmployeeGoal,
+  upsertSkill: moduleApis.upsertEmployeeSkill,
+  deleteSkill: moduleApis.deleteEmployeeSkill,
 
-  getBenefits: () => API.get('/employee/benefits'),
-  submitBenefitClaim: (data) => API.post('/employee/reimbursements', data),
-  enrollBenefitPlan: (data) => API.post(`/employee/benefits/${data?.planId || data?.id}/enroll`, data),
+  getBenefits: moduleApis.getEmployeeBenefits,
+  submitBenefitClaim: moduleApis.submitEmployeeReimbursement,
+  enrollBenefitPlan: moduleApis.enrollEmployeeBenefitPlan,
   unenrollBenefitPlan: async (data) => ({ data: { success: true, data } }),
-  getTasks: () => API.get('/employee/tasks').catch(() => ({ data: { success: true, data: [] } })),
+  getTasks: moduleApis.getEmployeeTasks,
 
-  getTickets: () => API.get('/employee/tickets'),
-  createTicket: (data) => API.post('/employee/tickets', data),
-  replyTicket: (id, text, attachment) => API.post(`/employee/tickets/${id}/reply`, { text, attachment }),
-  deleteTicketMessage: (id, msgId) => API.delete(`/employee/tickets/${id}/messages/${msgId}`),
-  getHolidays: () => API.get('/admin/holidays').catch(() => ({ data: { success: true, data: [] } })),
-  getAnnouncements: () => API.get('/admin/announcements').catch(() => ({ data: { success: true, data: [] } })),
+  getTickets: moduleApis.getEmployeeTickets,
+  createTicket: moduleApis.createEmployeeTicket,
+  replyTicket: moduleApis.replyEmployeeTicket,
+  deleteTicketMessage: moduleApis.deleteEmployeeTicketMessage,
+  getHolidays: moduleApis.getEmployeeHolidays,
+  getAnnouncements: moduleApis.getEmployeeAnnouncements,
 
-  getDocuments: () => API.get('/employee/documents'),
-  uploadDocument: (data) => API.post('/employee/documents', data),
-  uploadDocumentFile: async (formData) => {
-    const res = await UploadAPI.post('/employee/documents', formData);
-    return res.data;
-  },
-  deleteDocument: (id) => API.delete(`/employee/documents/${id}`),
+  getDocuments: moduleApis.getEmployeeDocuments,
+  uploadDocument: moduleApis.uploadEmployeeDocument,
+  uploadDocumentFile: moduleApis.uploadEmployeeDocumentFile,
+  deleteDocument: moduleApis.deleteEmployeeDocument,
 
-  submitResignation: (data) => API.post('/employee/resignation', data),
-  getResignation: () => API.get('/employee/resignation'),
-  resign: (data) => employeeAPI.submitResignation(data),
+  submitResignation: moduleApis.submitEmployeeResignation,
+  getResignation: moduleApis.getEmployeeResignation,
+  resign: moduleApis.submitEmployeeResignation,
 
-  getPolicies: () => API.get('/admin/policies').catch(() => ({ data: { success: true, data: [] } })),
-  acknowledgePolicy: (id) => API.post(`/employee/policies/${id}/acknowledge`),
-  acceptPolicy: (id) => employeeAPI.acknowledgePolicy(id),
+  getPolicies: moduleApis.getEmployeeCompliance,
+  acknowledgePolicy: moduleApis.acknowledgeEmployeeCompliance,
+  acceptPolicy: moduleApis.acknowledgeEmployeeCompliance,
 
-  getSettings: () => API.get('/settings'),
-  updateSettings: (data) => API.put('/settings', data),
+  getSettings: moduleApis.getAdminSettings,
+  updateSettings: moduleApis.updateAdminSettings,
   updatePassword: (data) => authAPI.changePassword(data),
-  requestIncrement: (data) => API.post('/employee/increments', data),
+  requestIncrement: moduleApis.requestEmployeeIncrement,
 
   aiBuildResume: async (details) => ({ data: { success: true, data: { summary: 'Professionally formatted resume preview.', details } } }),
   aiPolicyAssistant: async (query) => ({ data: { success: true, data: { answer: `Policy guidance for: "${query}".` } } }),
@@ -118,46 +114,42 @@ export const employeeAPI = {
 // MANAGER APIs
 // ============================================================
 export const managerAPI = {
-  getDashboard: () => API.get('/manager/dashboard'),
-  getTeam: () => API.get('/manager/team'),
-  addTeamMember: (data) => adminAPI.createUser(data),
-  getOrgEmployees: () => API.get('/manager/team'),
-  getTeamAttendance: () => API.get('/manager/attendance'),
-  addManualAttendance: (data) => API.post('/employee/attendance/clock-in', data),
+  getDashboard: moduleApis.getManagerDashboard,
+  getTeam: moduleApis.getManagerTeam,
+  addTeamMember: moduleApis.addManagerTeamMember,
+  getOrgEmployees: moduleApis.getManagerTeam,
+  getTeamAttendance: moduleApis.getManagerAttendance,
+  addManualAttendance: moduleApis.addManagerManualAttendance,
   getAiAttendanceSummary: () => employeeAPI.aiAttendanceInsights(),
 
-  getTeamLeaves: () => API.get('/manager/leaves'),
-  addTeamLeaveRequest: (data) => API.post('/employee/leaves', data),
-  reviewLeave: (id, data) => API.patch(`/manager/leaves/${id}/review`, data),
+  getTeamLeaves: moduleApis.getManagerLeaves,
+  addTeamLeaveRequest: moduleApis.addManagerLeaveRequest,
+  reviewLeave: moduleApis.reviewManagerLeave,
 
-  getTeamTasks: () => API.get('/manager/tasks'),
-  assignTask: (data) => API.post('/manager/tasks', data),
-  updateTask: (id, data) => API.patch(`/manager/tasks/${id}`, data),
-  deleteTask: (id) => API.delete(`/manager/tasks/${id}`),
+  getTeamTasks: moduleApis.getManagerTasks,
+  assignTask: moduleApis.createManagerTask,
+  updateTask: moduleApis.updateManagerTask,
+  deleteTask: moduleApis.deleteManagerTask,
 
-  getTeamPerformance: async () => {
-    const res = await API.get('/employee/performance');
-    const goals = Array.isArray(res.data?.data) ? res.data.data : (res.data?.data?.goals || []);
-    return { data: { success: true, data: goals } };
-  },
-  addPerformanceGoal: (data) => API.post('/employee/performance/goals', data),
-  updatePerformanceGoal: (id, data) => API.patch(`/employee/performance/goals/${id}`, data),
-  deletePerformanceGoal: (id) => API.delete(`/employee/performance/goals/${id}`),
+  getTeamPerformance: moduleApis.getManagerKPI,
+  addPerformanceGoal: moduleApis.createManagerKPIGoal,
+  updatePerformanceGoal: moduleApis.updateManagerKPIGoal,
+  deletePerformanceGoal: moduleApis.deleteManagerKPIGoal,
 
-  getTeamReviews: async () => ({ data: { success: true, data: [] } }),
-  createTeamReview: async (data) => ({ data: { success: true, data } }),
-  updateTeamReview: async (id, data) => ({ data: { success: true, data: { id, ...data } } }),
-  deleteTeamReview: async () => ({ data: { success: true, data: { deleted: true } } }),
+  getTeamReviews: moduleApis.getManagerReviews,
+  createTeamReview: moduleApis.createManagerReview,
+  updateTeamReview: moduleApis.updateManagerReview,
+  deleteTeamReview: moduleApis.deleteManagerReview,
 
-  getIncrementRequests: () => API.get('/hr/increments'),
+  getIncrementRequests: moduleApis.getManagerIncrementRequests,
   requestSalaryIncrement: (data) => employeeAPI.requestIncrement(data),
-  approveIncrementRequest: (id) => API.patch(`/hr/increments/${id}/review`, { status: 'Approved' }),
-  rejectIncrementRequest: (id) => API.patch(`/hr/increments/${id}/review`, { status: 'Rejected' }),
+  approveIncrementRequest: moduleApis.approveManagerIncrementRequest,
+  rejectIncrementRequest: moduleApis.rejectManagerIncrementRequest,
 
-  getResignations: () => API.get('/hr/exits'),
-  reviewResignation: (id, data) => API.patch(`/hr/exits/${id}`, data),
-  getManagerReimbursements: () => API.get('/manager/reimbursements'),
-  reviewManagerReimbursement: (id, data) => API.patch(`/manager/reimbursements/${id}/review`, data),
+  getResignations: moduleApis.getManagerResignations,
+  reviewResignation: moduleApis.reviewManagerResignation,
+  getManagerReimbursements: moduleApis.getManagerReimbursements,
+  reviewManagerReimbursement: moduleApis.reviewManagerReimbursement,
 };
 
 // ============================================================
@@ -182,35 +174,35 @@ export const hrAPI = {
   updateInterviewStatus: (id, data) => hrAPI.updateInterview(id, data),
   submitInterviewFeedback: (id, data) => hrAPI.updateInterview(id, data),
 
-  getAllEmployees: () => adminAPI.getAllUsers(),
-  onboardEmployee: (data) => adminAPI.createUser({ ...data, role: 'EMPLOYEE' }),
-  deactivateEmployee: (id) => adminAPI.toggleUserActive(id),
+  getAllEmployees: moduleApis.getHrEmployees,
+  onboardEmployee: moduleApis.createHrEmployee,
+  deactivateEmployee: moduleApis.toggleHrEmployeeActive,
 
-  getAllLeaves: () => API.get('/hr/leaves'),
+  getAllLeaves: moduleApis.getHrLeaves,
   createLeave: (data) => employeeAPI.requestLeave(data),
-  reviewLeave: (id, data) => API.patch(`/hr/leaves/${id}/review`, data),
+  reviewLeave: moduleApis.reviewHrLeave,
 
-  getAllTickets: () => API.get('/hr/tickets'),
+  getAllTickets: moduleApis.getHrMessages,
   createTicket: (data) => employeeAPI.createTicket(data),
-  replyTicket: (id, data) => API.post(`/hr/tickets/${id}/reply`, data),
-  updateTicketStatus: (id, data) => API.patch(`/hr/tickets/${id}/status`, data),
+  replyTicket: moduleApis.replyHrMessage,
+  updateTicketStatus: moduleApis.updateHrMessageStatus,
 
   getOffers: async () => ({ data: { success: true, data: [] } }),
   createOffer: (data) => API.post('/hr/offers', data),
   updateOffer: (id, data) => API.patch(`/hr/offers/${id}`, data),
   deleteOffer: (id) => API.delete(`/hr/offers/${id}`),
 
-  getOnboarding: () => API.get('/hr/onboarding'),
-  createOnboarding: (data) => API.post('/hr/onboarding', data),
-  updateOnboarding: (id, data) => API.patch(`/hr/onboarding/${id}`, data),
-  deleteOnboarding: (id) => API.delete(`/hr/onboarding/${id}`),
+  getOnboarding: moduleApis.getHrOnboarding,
+  createOnboarding: moduleApis.createHrOnboarding,
+  updateOnboarding: moduleApis.updateHrOnboarding,
+  deleteOnboarding: moduleApis.deleteHrOnboarding,
   remindManager: async () => ({ data: { success: true, data: { reminded: true } } }),
   sendWelcomeEmail: async () => ({ data: { success: true, data: { sent: true } } }),
-  getReports: () => API.get('/admin/reports/data'),
+  getReports: moduleApis.getHrReports,
 
-  getIncrementRequests: () => API.get('/hr/increments'),
-  approveIncrement: (id) => API.patch(`/hr/increments/${id}/review`, { status: 'Approved' }),
-  rejectIncrement: (id) => API.patch(`/hr/increments/${id}/review`, { status: 'Rejected' }),
+  getIncrementRequests: moduleApis.getHrIncrements,
+  approveIncrement: moduleApis.approveHrIncrement,
+  rejectIncrement: moduleApis.rejectHrIncrement,
   getPayrollSnapshots: async () => ({ data: { success: true, data: [] } }),
   runPayroll: (data) => API.post('/hr/payroll/run', data),
   runPayrollBatch: (data) => API.post('/hr/payroll/run', data),
@@ -219,10 +211,10 @@ export const hrAPI = {
   getCandidateAiSummary: async () => ({ data: { success: true, data: { summary: 'Strong alignment.' } } }),
   promoteCandidate: async (id, data) => ({ data: { success: true, data: { promoted: true, id, ...data } } }),
   initiateTermination: (data) => employeeAPI.submitResignation(data),
-  getExits: () => API.get('/hr/exits'),
-  updateClearanceStatus: (id, data) => API.patch(`/hr/exits/${id}`, data),
-  finalizeExit: (id) => API.patch(`/hr/exits/${id}`, { status: 'Completed' }),
-  reviewResignationHr: (id, data) => API.patch(`/hr/exits/${id}`, data),
+  getExits: moduleApis.getHrOffboarding,
+  updateClearanceStatus: moduleApis.updateHrOffboarding,
+  finalizeExit: moduleApis.finalizeHrOffboarding,
+  reviewResignationHr: moduleApis.updateHrOffboarding,
   confirmProbation: async () => ({ data: { success: true, data: { confirmed: true } } }),
   extendProbation: async () => ({ data: { success: true, data: { extended: true } } }),
 };
@@ -231,176 +223,86 @@ export const hrAPI = {
 // ADMIN APIs
 // ============================================================
 export const adminAPI = {
-  completeOrgSetup: () => API.patch('/admin/organization', { setupComplete: true }),
-  getDashboardStats: () => API.get('/admin/stats'),
-  getStats: () => API.get('/admin/stats'),
+  completeOrgSetup: moduleApis.completeAdminOrgSetup,
+  getDashboardStats: moduleApis.getAdminDashboard,
+  getStats: moduleApis.getAdminDashboard,
 
-  getOrganization: () => API.get('/admin/organization'),
-  createOrganization: (data) => API.patch('/admin/organization', data),
-  updateOrganization: (_id, data) => API.patch('/admin/organization', data),
-  uploadOrganizationLogo: (formData) => API.post('/admin/organization/logo', formData),
-  deleteOrganizationLogo: () => API.patch('/admin/organization', { logoUrl: null }),
-  getSettings: () => API.get('/settings'),
-  updateSettings: (data) => API.put('/settings', data),
-  resetSettings: () => API.put('/settings', {}),
+  getOrganization: moduleApis.getAdminOrganization,
+  createOrganization: (data) => moduleApis.updateAdminOrganization(null, data),
+  updateOrganization: moduleApis.updateAdminOrganization,
+  uploadOrganizationLogo: moduleApis.uploadAdminOrganizationLogo,
+  deleteOrganizationLogo: moduleApis.deleteAdminOrganizationLogo,
+  getSettings: moduleApis.getAdminSettings,
+  updateSettings: moduleApis.updateAdminSettings,
+  resetSettings: moduleApis.resetAdminSettings,
 
-  getDepartments: () => API.get('/admin/departments'),
-  createDepartment: (data) => API.post('/admin/departments', data),
-  updateDepartment: (id, data) => API.patch(`/admin/departments/${id}`, data),
-  deleteDepartment: (id) => API.delete(`/admin/departments/${id}`),
+  getDepartments: moduleApis.getAdminDepartments,
+  createDepartment: moduleApis.createAdminDepartment,
+  updateDepartment: moduleApis.updateAdminDepartment,
+  deleteDepartment: moduleApis.deleteAdminDepartment,
 
-  getLocations: () => API.get('/admin/locations'),
-  createLocation: (data) => API.post('/admin/locations', data),
-  updateLocation: (id, data) => API.patch(`/admin/locations/${id}`, data),
-  deleteLocation: (id) => API.delete(`/admin/locations/${id}`),
+  getLocations: moduleApis.getAdminLocations,
+  createLocation: moduleApis.createAdminLocation,
+  updateLocation: moduleApis.updateAdminLocation,
+  deleteLocation: moduleApis.deleteAdminLocation,
 
-  getOrgChart: async (params = {}) => {
-    const [usersRes, deptsRes] = await Promise.all([adminAPI.getAllUsers(), adminAPI.getDepartments()]);
-    const users = usersRes.data?.data || [];
-    const departments = deptsRes.data?.data || [];
-    const mapEmp = (u, deptName) => ({
-      id: u.id,
-      type: 'employee',
-      name: u.employeeProfile?.fullName || u.name || u.email,
-      email: u.email,
-      phone: u.employeeProfile?.phone || '',
-      role: u.role,
-      designation: u.employeeProfile?.designation || u.role,
-      department: deptName || u.employeeProfile?.department?.name || 'Unassigned',
-      departmentId: u.employeeProfile?.departmentId || u.employeeProfile?.department?.id || null,
-      location: u.location || u.employeeProfile?.location?.name || '',
-      empId: u.employeeProfile?.employeeId || '',
-      status: u.status || (u.isActive ? 'Active' : 'Inactive'),
-      img: u.avatar || u.employeeProfile?.avatarUrl || '',
-      joinDate: u.employeeProfile?.joiningDate || u.createdAt,
-      children: [],
-    });
+  getOrgChart: moduleApis.getAdminOrgChart,
 
-    const deptNodes = departments.map((dept) => {
-      const deptEmps = users
-        .filter((u) => {
-          const empDeptId = u.employeeProfile?.departmentId || u.employeeProfile?.department?.id;
-          const empDeptName = u.employeeProfile?.department?.name;
-          return empDeptId === dept.id || (empDeptName && empDeptName === dept.name);
-        })
-        .map((u) => mapEmp(u, dept.name));
-
-      return {
-        id: dept.id,
-        type: 'department',
-        name: dept.name,
-        code: dept.code || '',
-        color: dept.color || '#4f46e5',
-        head: dept.head || '',
-        description: dept.description || '',
-        children: [],
-        employees: deptEmps,
-      };
-    });
-
-    const unassignedEmps = users
-      .filter((u) => {
-        const empDeptId = u.employeeProfile?.departmentId || u.employeeProfile?.department?.id;
-        return !empDeptId || !departments.some((d) => d.id === empDeptId);
-      })
-      .map((u) => mapEmp(u, 'Unassigned'));
-
-    const fullTree = unassignedEmps.length > 0
-      ? [
-          ...deptNodes,
-          {
-            id: 'unassigned',
-            type: 'department',
-            name: 'Unassigned',
-            code: 'GEN',
-            color: '#64708a',
-            head: '',
-            description: 'Employees without a department',
-            children: [],
-            employees: unassignedEmps,
-          },
-        ]
-      : deptNodes;
-
-    const tree = params?.departmentId
-      ? fullTree.filter((d) => d.id === params.departmentId)
-      : fullTree;
-
-    return {
-      data: {
-        success: true,
-        data: {
-          tree,
-          stats: {
-            totalDepartments: departments.length,
-            totalEmployees: users.length,
-          },
-        },
-      },
-    };
-  },
-
-  getAllUsers: () => API.get('/admin/users'),
-  createUser: (data) => API.post('/admin/users', data),
-  updateUser: (id, data) => API.patch(`/admin/users/${id}`, data),
-  changeUserRole: (id, data) => API.patch(`/admin/users/${id}`, data),
-  revokeUserRole: (id) => API.patch(`/admin/users/${id}`, { role: 'EMPLOYEE' }),
-  toggleUserActive: (id) => API.post(`/admin/users/${id}/toggle-active`),
-  deleteUser: (id) => API.delete(`/admin/users/${id}`),
+  getAllUsers: moduleApis.getAdminUsers,
+  createUser: moduleApis.createAdminUser,
+  updateUser: moduleApis.updateAdminUser,
+  changeUserRole: moduleApis.changeAdminUserRole,
+  revokeUserRole: moduleApis.revokeAdminUserRole,
+  toggleUserActive: moduleApis.toggleAdminUserActive,
+  deleteUser: moduleApis.deleteAdminUser,
 
   getAllPayslips: async () => ({ data: { success: true, data: [] } }),
   generatePayslip: hrAPI.runPayroll,
   markPayslipPaid: hrAPI.finalizePayroll,
 
-  getAuditLogs: () => API.get('/admin/audit-logs'),
+  getAuditLogs: moduleApis.getAdminAudit,
 
-  getPolicies: () => API.get('/admin/policies'),
-  createPolicy: (data) => API.post('/admin/policies', data),
-  updatePolicy: (id, data) => API.patch(`/admin/policies/${id}`, data),
-  deletePolicy: (id) => API.delete(`/admin/policies/${id}`),
-  toggleArchivePolicy: (id) => API.patch(`/admin/policies/${id}`, { status: 'Archived' }),
-  renewPolicy: (id, data) => API.patch(`/admin/policies/${id}`, data),
+  getPolicies: moduleApis.getAdminCompliance,
+  createPolicy: moduleApis.createAdminCompliance,
+  updatePolicy: moduleApis.updateAdminCompliance,
+  deletePolicy: moduleApis.deleteAdminCompliance,
+  toggleArchivePolicy: moduleApis.archiveAdminCompliance,
+  renewPolicy: moduleApis.updateAdminCompliance,
   sendPolicyReminder: async () => ({ data: { success: true, data: { sent: true } } }),
-  resolvePolicy: (id) => API.patch(`/admin/policies/${id}`, { status: 'Resolved' }),
+  resolvePolicy: moduleApis.resolveAdminCompliance,
 
-  getRoles: () => API.get('/admin/roles'),
+  getRoles: moduleApis.getAdminRoles,
   getRoleHistory: async () => ({ data: { success: true, data: [] } }),
-  createRole: (data) => API.post('/admin/roles', data),
-  updateRole: (id, data) => API.patch(`/admin/roles/${id}`, data),
-  deleteRole: (id) => API.delete(`/admin/roles/${id}`),
+  createRole: moduleApis.createAdminRole,
+  updateRole: moduleApis.updateAdminRole,
+  deleteRole: moduleApis.deleteAdminRole,
   duplicateRole: async (id) => ({ data: { success: true, data: { id } } }),
-  archiveRole: (id) => API.patch(`/admin/roles/${id}`, { archived: true }),
-  restoreRole: (id) => API.patch(`/admin/roles/${id}`, { archived: false }),
+  archiveRole: (id) => moduleApis.updateAdminRole(id, { archived: true }),
+  restoreRole: (id) => moduleApis.updateAdminRole(id, { archived: false }),
   exportRole: async () => ({ data: { success: true, data: {} } }),
-  importRole: (data) => API.post('/admin/roles', data),
+  importRole: moduleApis.createAdminRole,
 
-  getHolidays: () => API.get('/admin/holidays'),
-  createHoliday: (data) => API.post('/admin/holidays', data),
-  updateHoliday: (id, data) => API.patch(`/admin/holidays/${id}`, data),
-  deleteHoliday: (id) => API.delete(`/admin/holidays/${id}`),
+  getHolidays: moduleApis.getAdminHolidays,
+  createHoliday: moduleApis.createAdminHoliday,
+  updateHoliday: moduleApis.updateAdminHoliday,
+  deleteHoliday: moduleApis.deleteAdminHoliday,
 
-  getCalendars: () => API.get('/admin/calendars'),
-  createCalendar: (data) => API.post('/admin/calendars', data),
-  updateCalendar: (id, data) => API.patch(`/admin/calendars/${id}`, data),
-  deleteCalendar: (id) => API.delete(`/admin/calendars/${id}`),
+  getCalendars: moduleApis.getAdminCalendars,
+  createCalendar: moduleApis.createAdminCalendar,
+  updateCalendar: moduleApis.updateAdminCalendar,
+  deleteCalendar: moduleApis.deleteAdminCalendar,
   assignCalendar: async (data) => ({ data: { success: true, data } }),
   removeAssignment: async () => ({ data: { success: true, data: { removed: true } } }),
 
-  getShifts: async () => {
-    const res = await API.get('/admin/shifts');
-    return { data: res.data?.data || [] };
-  },
-  createShift: (data) => API.post('/admin/shifts', data),
-  updateShift: (id, data) => API.patch(`/admin/shifts/${id}`, data),
-  deleteShift: (id) => API.delete(`/admin/shifts/${id}`),
+  getShifts: moduleApis.getAdminShifts,
+  createShift: moduleApis.createAdminShift,
+  updateShift: moduleApis.updateAdminShift,
+  deleteShift: moduleApis.deleteAdminShift,
 
-  getOvertimePolicies: async () => {
-    const res = await API.get('/admin/overtime-policies');
-    return { data: res.data?.data || [] };
-  },
-  createOvertimePolicy: (data) => API.post('/admin/overtime-policies', data),
-  updateOvertimePolicy: (id, data) => API.patch(`/admin/overtime-policies/${id}`, data),
-  deleteOvertimePolicy: (id) => API.delete(`/admin/overtime-policies/${id}`),
+  getOvertimePolicies: moduleApis.getAdminOvertime,
+  createOvertimePolicy: moduleApis.createAdminOvertime,
+  updateOvertimePolicy: moduleApis.updateAdminOvertime,
+  deleteOvertimePolicy: moduleApis.deleteAdminOvertime,
 
   getBenefits: () => API.get('/admin/benefits'),
   createBenefit: (data) => API.post('/admin/benefits', data),
@@ -412,10 +314,10 @@ export const adminAPI = {
   getAiLogs: async () => ({ data: { success: true, data: [] } }),
   createAiLog: async (data) => ({ data: { success: true, data } }),
 
-  getIntegrations: () => API.get('/admin/integrations'),
-  createIntegration: (data) => API.post('/admin/integrations', data),
-  updateIntegration: (id, data) => API.patch(`/admin/integrations/${id}`, data),
-  deleteIntegration: (id) => API.delete(`/admin/integrations/${id}`),
+  getIntegrations: moduleApis.getAdminIntegrations,
+  createIntegration: moduleApis.createAdminIntegration,
+  updateIntegration: moduleApis.updateAdminIntegration,
+  deleteIntegration: moduleApis.deleteAdminIntegration,
 
   getBillingPlan: async () => ({ data: { success: true, data: null } }),
   updateBillingPlan: async (_id, data) => ({ data: { success: true, data } }),
@@ -427,22 +329,22 @@ export const adminAPI = {
   getPaymentMethod: async () => ({ data: { success: true, data: null } }),
   savePaymentMethod: async (data) => ({ data: { success: true, data } }),
 
-  getAllAttendance: () => API.get('/admin/attendance'),
-  addManualAttendance: (data) => API.post('/employee/attendance/clock-in', data),
-  updateAttendance: (id, data) => API.patch(`/admin/attendance/${id}`, data),
-  deleteAttendance: (id) => API.delete(`/admin/attendance/${id}`),
-  getAllLeaves: () => API.get('/hr/leaves'),
-  reviewLeave: (id, data) => API.patch(`/hr/leaves/${id}/review`, data),
+  getAllAttendance: moduleApis.getAdminAttendance,
+  addManualAttendance: moduleApis.addAdminManualAttendance,
+  updateAttendance: moduleApis.updateAdminAttendance,
+  deleteAttendance: moduleApis.deleteAdminAttendance,
+  getAllLeaves: moduleApis.getHrLeaves,
+  reviewLeave: moduleApis.reviewHrLeave,
   getSalaryComponents: () => payrollConfigAPI.getComponents(),
   getDeductions: () => payrollConfigAPI.getDeductions(),
 
-  getResignations: () => API.get('/hr/exits'),
-  overrideResignation: (id, data) => API.patch(`/hr/exits/${id}`, data),
+  getResignations: moduleApis.getAdminResignations,
+  overrideResignation: moduleApis.overrideAdminResignation,
 
   getReports: async () => ({ data: { success: true, data: [] } }),
   createReport: async (data) => ({ data: { success: true, data } }),
   deleteReport: async () => ({ data: { success: true, data: { deleted: true } } }),
-  getReportData: () => API.get('/admin/reports/data'),
+  getReportData: moduleApis.getAdminReportsData,
 };
 
 // ============================================================
@@ -545,8 +447,8 @@ export const candidateAPI = {
 // GLOBAL SETTINGS, NOTIFICATIONS, REIMBURSEMENTS, PUBLIC
 // ============================================================
 export const settingsAPI = {
-  getSettings: () => API.get('/settings'),
-  updateSettings: (data) => API.put('/settings', data),
+  getSettings: moduleApis.getAdminSettings,
+  updateSettings: moduleApis.updateAdminSettings,
 };
 
 export const notificationAPI = {
@@ -558,9 +460,9 @@ export const notificationAPI = {
 };
 
 export const reimbursementAPI = {
-  getFinalApprovals: () => API.get('/reimbursements/final-approvals'),
-  reviewFinalApproval: (id, data) => API.patch(`/reimbursements/${id}/review`, data),
-  processPayment: (id) => API.post(`/reimbursements/${id}/pay`),
+  getFinalApprovals: moduleApis.getAdminReimbursements,
+  reviewFinalApproval: moduleApis.reviewAdminReimbursement,
+  processPayment: moduleApis.payAdminReimbursement,
 };
 
 export const publicAPI = {
@@ -594,10 +496,10 @@ export const uploadAPI = {
 export const backupAPI = {
   getModules: async () => ({ data: { success: true, data: [] } }),
   getOverview: async () => ({ data: { success: true, data: null } }),
-  getBackups: () => API.get('/backups'),
-  createBackup: (data) => API.post('/backups', data),
+  getBackups: moduleApis.getAdminBackups,
+  createBackup: moduleApis.createAdminBackup,
   getStatus: async () => ({ data: { success: true, data: { status: 'COMPLETED' } } }),
-  deleteBackup: (id) => API.delete(`/backups/${id}`),
+  deleteBackup: moduleApis.deleteAdminBackup,
   sendEmail: async () => ({ data: { success: true, data: { sent: true } } }),
   saveToGoogleDrive: async () => ({ data: { success: true, data: { saved: true } } }),
   downloadBackupUrl: (id) => `${API_BASE_URL}/backups/${id}/download`,
@@ -633,18 +535,14 @@ export const payrollConfigAPI = {
 };
 
 export const approvalWorkflowAPI = {
-  getWorkflows: () => API.get('/workflows'),
-  getWorkflowByModule: async (module) => {
-    const res = await API.get('/workflows');
-    const match = (res.data?.data || []).find((w) => w.module === module) || null;
-    return { data: { success: true, data: match } };
-  },
-  createWorkflow: (data) => API.post('/workflows', data),
-  updateWorkflow: (id, data) => API.patch(`/workflows/${id}`, data),
-  toggleStatus: (id, isActive, status) => API.patch(`/workflows/${id}`, { isActive, status }),
-  archiveWorkflow: (id) => API.patch(`/workflows/${id}`, { isActive: false, status: 'ARCHIVED' }),
-  unarchiveWorkflow: (id) => API.patch(`/workflows/${id}`, { isActive: true, status: 'ACTIVE' }),
-  hardDeleteWorkflow: (id) => API.delete(`/workflows/${id}`),
+  getWorkflows: moduleApis.getAdminWorkflows,
+  getWorkflowByModule: moduleApis.getAdminWorkflowByModule,
+  createWorkflow: moduleApis.createAdminWorkflow,
+  updateWorkflow: moduleApis.updateAdminWorkflow,
+  toggleStatus: moduleApis.toggleAdminWorkflowStatus,
+  archiveWorkflow: (id) => moduleApis.updateAdminWorkflow(id, { isActive: false, status: 'ARCHIVED' }),
+  unarchiveWorkflow: (id) => moduleApis.updateAdminWorkflow(id, { isActive: true, status: 'ACTIVE' }),
+  hardDeleteWorkflow: moduleApis.deleteAdminWorkflow,
   getTimeline: async () => ({ data: { success: true, data: [] } }),
   getCurrentStep: async () => ({ data: { success: true, data: null } }),
   approveEntity: async () => ({ data: { success: true, data: { approved: true } } }),
