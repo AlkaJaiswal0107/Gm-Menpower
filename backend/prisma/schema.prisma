@@ -20,32 +20,6 @@ enum OrgStatus {
   SUSPENDED
 }
 
-model PricingPlan {
-  id            String         @id @default(cuid())
-  name          String         @unique
-  description   String?        @db.Text
-  monthlyPrice  Float          @default(0)
-  yearlyPrice   Float          @default(0)
-  currency      String         @default("USD")
-  billingCycle  String         @default("Both")
-  trialDays     Int            @default(30)
-  maxEmployees  Int            @default(500)
-  maxAdmins     Int            @default(10)
-  storageLimit  Int            @default(100)
-  aiCredits     Int            @default(1000)
-  supportLevel  String         @default("Standard")
-  buttonText    String         @default("Get Started")
-  buttonLink    String         @default("/login")
-  isPopular     Boolean        @default(false)
-  isActive      Boolean        @default(true)
-  displayOrder  Int            @default(1)
-  features      Json?
-  entitlements  Json?
-  organizations Organization[]
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-}
-
 model Organization {
   id               String             @id @default(cuid())
   name             String
@@ -55,8 +29,6 @@ model Organization {
   logoUrl          String?            @db.Text
   status           OrgStatus          @default(ACTIVE)
   plan             String             @default("Enterprise")
-  pricingPlanId    String?
-  pricingPlan      PricingPlan?       @relation(fields: [pricingPlanId], references: [id])
   setupComplete    Boolean            @default(false)
   settings         Json?
   fieldConfig      Json?
@@ -66,15 +38,12 @@ model Organization {
   locations        Location[]
   shifts           Shift[]
   overtimePolicies OvertimePolicy[]
-  calendars        WorkCalendar[]
-  holidays         Holiday[]
   roles            RoleDefinition[]
   policies         Policy[]
   workflows        ApprovalWorkflow[]
   backups          BackupRecord[]
   auditLogs        AuditLog[]
   onboardingItems  OnboardingItem[]
-  benefitPlans     BenefitPlan[]
   announcements    Announcement[]
   integrations     Integration[]
   createdAt        DateTime           @default(now())
@@ -106,11 +75,9 @@ model User {
   skills            EmployeeSkill[]
   tickets           HelpDeskTicket[]
   ticketMessages    TicketMessage[]
-  reimbursements    Reimbursement[]
   resignations          Resignation[]
   incrementRequests     IncrementRequest[]
   notifications         Notification[]
-  benefitEnrollments    BenefitEnrollment[]
   policyAcknowledgements PolicyAcknowledgement[]
   createdAt             DateTime           @default(now())
   updatedAt             DateTime           @updatedAt
@@ -214,30 +181,6 @@ model OvertimePolicy {
   employees          EmployeeProfile[]
   createdAt          DateTime          @default(now())
   updatedAt          DateTime          @updatedAt
-}
-
-model WorkCalendar {
-  id             String       @id @default(cuid())
-  organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  name           String
-  weekendDays    Json?
-  isDefault      Boolean      @default(false)
-  assignments    Json?
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
-}
-
-model Holiday {
-  id             String       @id @default(cuid())
-  organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  name           String
-  date           DateTime
-  type           String       @default("Public")
-  description    String?      @db.Text
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
 }
 
 model AttendanceLog {
@@ -399,19 +342,6 @@ model RoleDefinition {
   updatedAt      DateTime     @updatedAt
 }
 
-model Reimbursement {
-  id         String   @id @default(cuid())
-  userId     String
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  title      String
-  category   String
-  amount     Float
-  receiptUrl String?  @db.Text
-  status     String   @default("Pending")
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-}
-
 model Resignation {
   id              String    @id @default(cuid())
   userId          String
@@ -503,35 +433,6 @@ model OnboardingItem {
   updatedAt      DateTime     @updatedAt
 
   @@index([organizationId, status])
-}
-
-model BenefitPlan {
-  id             String              @id @default(cuid())
-  organizationId String
-  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  name           String
-  category       String              @default("Health")
-  eligibility    String              @default("All Full-time")
-  coverageAmount Float               @default(0)
-  description    String?             @db.Text
-  isActive       Boolean             @default(true)
-  enrollments    BenefitEnrollment[]
-  createdAt      DateTime            @default(now())
-  updatedAt      DateTime            @updatedAt
-
-  @@index([organizationId])
-}
-
-model BenefitEnrollment {
-  id         String      @id @default(cuid())
-  userId     String
-  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  planId     String
-  plan       BenefitPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
-  status     String      @default("Enrolled")
-  enrolledAt DateTime    @default(now())
-
-  @@unique([userId, planId])
 }
 
 model Announcement {

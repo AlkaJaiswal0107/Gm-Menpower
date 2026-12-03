@@ -573,20 +573,9 @@ export const deleteOvertimePolicy = asyncHandler(async (req, res) => {
   return ok(res, { deleted: true });
 });
 
-export const getHolidays = asyncHandler(async (req, res) => {
-  const items = await prisma.holiday.findMany({ where: { organizationId: getOrgId(req) }, orderBy: { date: 'asc' } });
-  return ok(res, items);
-});
-export const createHoliday = asyncHandler(async (req, res) => {
-  const item = await prisma.holiday.create({
-    data: { ...req.body, date: new Date(req.body.date), organizationId: getOrgId(req) },
-  });
-  return created(res, item);
-});
-export const deleteHoliday = asyncHandler(async (req, res) => {
-  await prisma.holiday.delete({ where: { id: req.params.id } });
-  return ok(res, { deleted: true });
-});
+export const getHolidays = asyncHandler(async (_req, res) => ok(res, []));
+export const createHoliday = asyncHandler(async (_req, res) => fail(res, 'Holidays module is disabled', 410));
+export const deleteHoliday = asyncHandler(async (_req, res) => fail(res, 'Holidays module is disabled', 410));
 
 // Policies, Roles, Attendance, Audit Logs
 export const getPolicies = asyncHandler(async (req, res) => {
@@ -673,12 +662,7 @@ export const getAuditLogs = asyncHandler(async (req, res) => {
   return ok(res, logs.map(serializeAttendance), { pagination: buildPaginationMeta(total, page, limit) });
 });
 
-export const updateHoliday = asyncHandler(async (req, res) => {
-  const data = { ...req.body };
-  if (data.date) data.date = new Date(data.date);
-  const item = await prisma.holiday.update({ where: { id: req.params.id }, data });
-  return ok(res, item);
-});
+export const updateHoliday = asyncHandler(async (_req, res) => fail(res, 'Holidays module is disabled', 410));
 
 export const duplicateRole = asyncHandler(async (req, res) => {
   const orig = await prisma.roleDefinition.findUnique({ where: { id: req.params.id } });

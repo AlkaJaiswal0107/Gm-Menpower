@@ -58,14 +58,17 @@ export const generateReportPDF = (report, data = {}) => {
   const hasModule = (...keys) => keys.some(k => modules.some(m => m.includes(k.toLowerCase())));
 
   // Clean, verified roster
+  const defaultShift = shifts.find(s => s.isDefault) || shifts[0] || null;
   const activeStaff = (users.length > 0 ? users : DEFAULT_EMPLOYEES).map(u => ({
+    userId: u.id || null,
     name: u.employeeProfile?.fullName || u.name || (u.email ? u.email.split('@')[0] : 'Employee'),
     id: u.employeeProfile?.employeeId || u.id || u.employeeId || 'EMP',
     email: u.email || 'N/A',
-    department: u.employeeProfile?.department?.name || (typeof u.department === 'object' ? u.department?.name : u.department) || 'General',
+    department: u.employeeProfile?.department?.name || (typeof u.department === 'object' ? u.department?.name : u.department) || 'Unassigned',
     role: u.employeeProfile?.jobTitle || u.role || u.designation || 'Staff',
     type: u.employeeProfile?.employmentType || u.type || 'Full-time',
     status: u.status || 'Active',
+    shift: u.employeeProfile?.shift || defaultShift,
     salary: parseFloat(u.baseSalary || u.salary || 9500)
   }));
 
@@ -147,15 +150,24 @@ export const generateReportPDF = (report, data = {}) => {
     doc.text(`${sectionIndex}. Attendance Punctuality & Leave Quota Overview`, 14, currentY);
     currentY += 5;
 
+    const totalAttLogs = attendanceLogs.length;
+    const onTimeLogs = attendanceLogs.filter(l => String(l.status || '').toLowerCase() === 'present').length;
+    const adherenceStr = totalAttLogs > 0 ? `${Math.round((onTimeLogs / totalAttLogs) * 100)}% On-Time (${onTimeLogs}/${totalAttLogs})` : 'No Logs Yet';
+    const shiftWinStr = defaultShift
+      ? `${defaultShift.startTime || '09:00'} – ${defaultShift.endTime || '18:00'} (${((defaultShift.workingHoursMin || 480) / 60).toFixed(1)}h)`
+      : '09:00 – 18:00 (8.0h)';
+    const pendingLeavesCount = leaveRequests.filter(l => String(l.status || '').toUpperCase() === 'PENDING').length;
+    const graceStr = `${defaultShift?.graceInMin ?? 15} Minutes Standard`;
+
     autoTable(doc, {
       startY: currentY,
       head: [['Shift Adherence', 'Standard Shift Window', 'Annual Quota Allocation', 'Pending Leave Requests', 'Grace Interval']],
       body: [[
-        '99.2% On-Time',
-        '09:00 AM – 05:00 PM (8.0h)',
-        '20 Annual / 10 Sick / 5 Casual',
-        '0 Requests Awaiting',
-        '15 Minutes Standard'
+        adherenceStr,
+        shiftWinStr,
+        '12 Annual / 6 Sick / 5 Casual',
+        `${pendingLeavesCount} Requests Awaiting`,
+        graceStr
       ]],
       theme: 'grid',
       headStyles: { fillColor: [245, 158, 11], textColor: [255, 255, 255], fontSize: 8.5, fontStyle: 'bold', halign: 'center' },
@@ -343,16 +355,27 @@ export const generateReportPDF = (report, data = {}) => {
     doc.text(`${sectionIndex}. Leave Quotas & Allocation Roster`, 14, currentY);
     currentY += 4;
 
-    const leaveRows = activeStaff.map(u => [
-      u.name,
-      u.department,
-      '20 Days',
-      '10 Days',
-      '5 Days',
-      '2 Days',
-      '33 Days',
-      'Good Standing'
-    ]);
+    const leaveRows = activeStaff.map(u => {
+      const empApproved = leaveRequests.filter(
+        l => (l.userId === u.userId) && String(l.status || '').toUpperCase() === 'APPROVED'
+      );
+      const usedDays = empApproved.reduce((sum, l) => sum + (Number(l.totalDays) || 0), 0);
+      const pendingCount = leaveRequests.filter(
+        l => (l.userId === u.userId) && String(l.status || '').toUpperCase() === 'PENDING'
+      ).length;
+      const totalQuota = 23; // 12 Annual + 6 Sick + 5 Casual
+      const remaining = Math.max(0, totalQuota - usedDays);
+      return [
+        u.name,
+        u.department,
+        '12 Days',
+        '6 Days',
+        '5 Days',
+        `${usedDays} Days`,
+        `${remaining} Days`,
+        pendingCount > 0 ? `${pendingCount} Pending` : 'Good Standing'
+      ];
+    });
 
     autoTable(doc, {
       startY: currentY,
@@ -369,22 +392,36 @@ export const generateReportPDF = (report, data = {}) => {
     if (currentY > 220) { doc.addPage(); currentY = 20; }
     doc.setFontSize(10);
     doc.setFont('helvetica', 'bold');
-    doc.text('Shift Adherence & Biometric Punch Logs', 14, currentY);
+    doc.text('Shift Adherence & Attendance Logs', 14, currentY);
     currentY += 3;
 
-    const punchRows = activeStaff.map(u => [
-      u.name,
-      'General Day Shift',
-      '09:00 AM',
-      '05:00 PM',
-      '8.0 Hours',
-      'On Time',
-      'Verified'
-    ]);
+    const punchRows = activeStaff.map(u => {
+      const empLogs = attendanceLogs.filter(l => l.userId === u.userId);
+      const latest = empLogs[0] || null;
+      const shiftName = u.shift?.name || 'Default Shift';
+      const schedIn = u.shift?.startTime || '09:00';
+      const schedOut = u.shift?.endTime || '18:00';
+      let dailyHrs = '—';
+      if (latest?.clockIn && latest?.clockOut) {
+        const hrs = Math.max(0, (new Date(latest.clockOut).getTime() - new Date(latest.clockIn).getTime()) / 3600000);
+        dailyHrs = `${hrs.toFixed(1)} Hours`;
+      } else if (latest?.clockIn) {
+        dailyHrs = 'Active';
+      }
+      return [
+        u.name,
+        shiftName,
+        schedIn,
+        schedOut,
+        dailyHrs,
+        latest?.status || 'No Log',
+        latest?.geofenceStatus || latest?.mode || '—'
+      ];
+    });
 
     autoTable(doc, {
       startY: currentY,
-      head: [['Staff Member', 'Assigned Shift', 'Scheduled In', 'Scheduled Out', 'Daily Total', 'Punctuality', 'Biometric']],
+      head: [['Staff Member', 'Assigned Shift', 'Scheduled In', 'Scheduled Out', 'Latest Hours', 'Punctuality', 'Mode / Geofence']],
       body: punchRows,
       theme: 'grid',
       headStyles: { fillColor: [217, 119, 6], fontSize: 7.5 },

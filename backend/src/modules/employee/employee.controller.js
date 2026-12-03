@@ -508,25 +508,10 @@ export const getResignation = asyncHandler(async (req, res) => {
   return ok(res, item);
 });
 
-export const getReimbursements = asyncHandler(async (req, res) => {
-  const items = await prisma.reimbursement.findMany({
-    where: { userId: req.user.id },
-    orderBy: { createdAt: 'desc' },
-  });
-  return ok(res, items);
-});
+export const getReimbursements = asyncHandler(async (_req, res) => ok(res, []));
 
-export const createReimbursement = asyncHandler(async (req, res) => {
-  const item = await prisma.reimbursement.create({
-    data: {
-      userId: req.user.id,
-      title: req.body.title,
-      category: req.body.category || 'Travel',
-      amount: Number(req.body.amount) || 0,
-      receiptUrl: req.body.receiptUrl || null,
-    },
-  });
-  return created(res, item);
+export const createReimbursement = asyncHandler(async (_req, res) => {
+  return fail(res, 'Reimbursements module is disabled', 410);
 });
 
 export const getLeaveBalance = asyncHandler(async (req, res) => {
@@ -557,26 +542,12 @@ export const acknowledgePolicy = asyncHandler(async (req, res) => {
   return ok(res, ack);
 });
 
-export const getEmployeeBenefits = asyncHandler(async (req, res) => {
-  const [availablePlans, enrollments, claims] = await Promise.all([
-    prisma.benefitPlan.findMany({ where: { organizationId: req.user.organizationId, isActive: true } }),
-    prisma.benefitEnrollment.findMany({ where: { userId: req.user.id }, include: { plan: true } }),
-    prisma.reimbursement.findMany({ where: { userId: req.user.id }, orderBy: { createdAt: 'desc' } }),
-  ]);
-  return ok(res, {
-    availablePlans,
-    enrolledPlans: enrollments.map((e) => e.plan),
-    claims,
-  });
+export const getEmployeeBenefits = asyncHandler(async (_req, res) => {
+  return ok(res, { availablePlans: [], enrolledPlans: [], claims: [] });
 });
 
-export const enrollBenefit = asyncHandler(async (req, res) => {
-  const enrollment = await prisma.benefitEnrollment.upsert({
-    where: { userId_planId: { userId: req.user.id, planId: req.params.id } },
-    update: { status: 'Enrolled' },
-    create: { userId: req.user.id, planId: req.params.id },
-  });
-  return created(res, enrollment);
+export const enrollBenefit = asyncHandler(async (_req, res) => {
+  return fail(res, 'Benefits module is disabled', 410);
 });
 
 export const getEmployeeTasks = asyncHandler(async (req, res) => {

@@ -55,7 +55,6 @@ import ManagerReports from './features/manager/Reports';
 import ManagerProfile from './features/manager/ManagerProfile';
 import ManagerSettings from './features/manager/ManagerSettings';
 import ManagerResignations from './features/manager/ManagerResignations';
-import ManagerReimbursements from './features/manager/ManagerReimbursements';
 
 // Admin Pages
 import AdminDashboard from './features/admin/AdminDashboard';
@@ -68,7 +67,6 @@ import AdminAuditLogs from './features/admin/AuditLogs';
 import ShiftManagement from './features/admin/ShiftManagement';
 import OvertimePolicies from './features/admin/OvertimePolicies';
 import AdminResignations from './features/admin/AdminResignations';
-import AdminReimbursements from './features/admin/AdminReimbursements';
 import AdminReports from './features/admin/AdminReports';
 import Settings from './features/admin/Settings';
 import BackupCenter from './features/admin/BackupCenter';
@@ -202,7 +200,6 @@ function App() {
               <Route path="profile" element={<ManagerProfile />} />
               <Route path="settings" element={<ManagerSettings />} />
               <Route path="resignations" element={<ManagerResignations />} />
-              <Route path="reimbursements" element={<ManagerReimbursements />} />
             </Route>
 
             <Route path="/admin" element={
@@ -228,7 +225,6 @@ function App() {
               <Route path="compliance" element={<ComplianceCenter />} />
               <Route path="audit" element={<AdminAuditLogs />} />
               <Route path="resignations" element={<AdminResignations />} />
-              <Route path="reimbursements" element={<AdminReimbursements />} />
               <Route path="reports" element={<AdminReports />} />
               <Route path="settings" element={<Settings />} />
               <Route path="settings/backup" element={<BackupCenter />} />

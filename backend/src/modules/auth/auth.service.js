@@ -8,7 +8,7 @@ export const loginUser = async ({ email, password }) => {
   const user = await prisma.user.findUnique({
     where: { email: normalizedEmail },
     include: {
-      organization: { include: { pricingPlan: true } },
+      organization: true,
       location: true,
       employeeProfile: { include: { department: true, location: true, shift: true } },
     },

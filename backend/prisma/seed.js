@@ -6,39 +6,6 @@ const prisma = new PrismaClient();
 async function main() {
   const passwordHash = await bcrypt.hash('Password@123', 10);
 
-  const enterprisePlan = await prisma.pricingPlan.upsert({
-    where: { name: 'Enterprise' },
-    update: {},
-    create: {
-      name: 'Enterprise',
-      description: 'Complete manpower operations, geo-fenced attendance, and document vault.',
-      maxEmployees: 5000,
-      maxAdmins: 50,
-      storageLimit: 500,
-      aiCredits: 10000,
-      supportLevel: 'Dedicated 24/7',
-      isPopular: true,
-      features: [
-        'Location & Site Deployment',
-        'Geo-Tagged Attendance & Photo Proof',
-        'Employee Document Storage',
-        'Custom Employee Fields',
-      ],
-      entitlements: [
-        'attendance_leave',
-        'shifts_calendars',
-        'performance_kpi',
-        'approval_workflows',
-        'documents_vault',
-        'support_tickets',
-        'offboarding_exit',
-        'advanced_reports',
-        'audit_compliance',
-        'backup_center',
-      ],
-    },
-  });
-
   const org = await prisma.organization.upsert({
     where: { id: 'org-1' },
     update: {},
@@ -50,7 +17,6 @@ async function main() {
       country: 'United States',
       status: 'ACTIVE',
       plan: 'Enterprise',
-      pricingPlanId: enterprisePlan.id,
       setupComplete: true,
     },
   });

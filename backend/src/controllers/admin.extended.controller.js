@@ -3,49 +3,16 @@ import { asyncHandler, created, fail, ok } from '../utils/apiResponse.js';
 
 const getOrgId = (req) => req.user?.organizationId || 'org-1';
 
-// Work Calendars
-export const getCalendars = asyncHandler(async (req, res) => {
-  const items = await Models.WorkCalendar.findMany({ where: { organizationId: getOrgId(req) } });
-  return ok(res, items);
-});
+// Work Calendars & Benefit Plans (tables removed)
+export const getCalendars = asyncHandler(async (_req, res) => ok(res, []));
+export const createCalendar = asyncHandler(async (_req, res) => fail(res, 'Calendars module is disabled', 410));
+export const updateCalendar = asyncHandler(async (_req, res) => fail(res, 'Calendars module is disabled', 410));
+export const deleteCalendar = asyncHandler(async (_req, res) => fail(res, 'Calendars module is disabled', 410));
 
-export const createCalendar = asyncHandler(async (req, res) => {
-  const item = await Models.WorkCalendar.create({ data: { ...req.body, organizationId: getOrgId(req) } });
-  return created(res, item);
-});
-
-export const updateCalendar = asyncHandler(async (req, res) => {
-  const item = await Models.WorkCalendar.update({ where: { id: req.params.id }, data: req.body });
-  return ok(res, item);
-});
-
-export const deleteCalendar = asyncHandler(async (req, res) => {
-  await Models.WorkCalendar.delete({ where: { id: req.params.id } });
-  return ok(res, { deleted: true });
-});
-
-// Benefit Plans
-export const getBenefits = asyncHandler(async (req, res) => {
-  const items = await Models.BenefitPlan.findMany({ where: { organizationId: getOrgId(req) } });
-  return ok(res, items);
-});
-
-export const createBenefit = asyncHandler(async (req, res) => {
-  const item = await Models.BenefitPlan.create({
-    data: { ...req.body, coverageAmount: Number(req.body.coverageAmount) || 0, organizationId: getOrgId(req) },
-  });
-  return created(res, item);
-});
-
-export const updateBenefit = asyncHandler(async (req, res) => {
-  const item = await Models.BenefitPlan.update({ where: { id: req.params.id }, data: req.body });
-  return ok(res, item);
-});
-
-export const deleteBenefit = asyncHandler(async (req, res) => {
-  await Models.BenefitPlan.delete({ where: { id: req.params.id } });
-  return ok(res, { deleted: true });
-});
+export const getBenefits = asyncHandler(async (_req, res) => ok(res, []));
+export const createBenefit = asyncHandler(async (_req, res) => fail(res, 'Benefits module is disabled', 410));
+export const updateBenefit = asyncHandler(async (_req, res) => fail(res, 'Benefits module is disabled', 410));
+export const deleteBenefit = asyncHandler(async (_req, res) => fail(res, 'Benefits module is disabled', 410));
 
 // Announcements
 export const getAnnouncements = asyncHandler(async (req, res) => {
@@ -129,16 +96,44 @@ export const deleteIntegration = asyncHandler(async (req, res) => {
 
 export const getReportSummary = asyncHandler(async (req, res) => {
   const organizationId = getOrgId(req);
-  const [users, departments, locations, attendance, leaves] = await Promise.all([
+  const [organization, users, departments, locations, shifts, policies, auditLogs, attendance, leaves] = await Promise.all([
+    Models.Organization.findUnique({ where: { id: organizationId }, select: { id: true, name: true } }),
     Models.User.findMany({
       where: { organizationId },
-      select: { id: true, name: true, email: true, role: true, status: true, isActive: true, createdAt: true },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        status: true,
+        isActive: true,
+        createdAt: true,
+        location: true,
+        employeeProfile: {
+          include: { department: true, location: true, shift: true },
+        },
+      },
     }),
     Models.Department.findMany({ where: { organizationId } }),
     Models.Location.findMany({ where: { organizationId } }),
-    Models.AttendanceLog.findMany({ where: { user: { organizationId } }, orderBy: { clockIn: 'desc' }, take: 100 }),
-    Models.LeaveRequest.findMany({ where: { user: { organizationId } }, orderBy: { createdAt: 'desc' }, take: 100 }),
+    Models.Shift.findMany({ where: { organizationId }, orderBy: [{ isDefault: 'desc' }, { createdAt: 'asc' }] }),
+    Models.Policy.findMany({ where: { organizationId } }),
+    Models.AuditLog.findMany({ where: { organizationId }, orderBy: { createdAt: 'desc' }, take: 50 }),
+    Models.AttendanceLog.findMany({ where: { user: { organizationId } }, orderBy: { clockIn: 'desc' }, take: 200 }),
+    Models.LeaveRequest.findMany({ where: { user: { organizationId } }, orderBy: { createdAt: 'desc' }, take: 200 }),
   ]);
 
-  return ok(res, { users, departments, locations, attendance, leaves });
+  return ok(res, {
+    organization,
+    users,
+    departments,
+    locations,
+    shifts,
+    policies,
+    auditLogs,
+    attendance,
+    attendanceLogs: attendance,
+    leaves,
+    leaveRequests: leaves,
+  });
 });

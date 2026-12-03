@@ -3,11 +3,7 @@ import { asyncHandler, created, ok } from '../../utils/apiResponse.js';
 import { registerUser } from '../auth/auth.service.js';
 
 export const getPricingPlans = asyncHandler(async (_req, res) => {
-  const plans = await prisma.pricingPlan.findMany({
-    where: { isActive: true },
-    orderBy: { displayOrder: 'asc' },
-  });
-  return ok(res, plans);
+  return ok(res, []);
 });
 
 export const getAvailableJobs = asyncHandler(async (_req, res) => {

@@ -449,7 +449,7 @@ const AttendanceCenter = () => {
     const totalStaff = employees.length;
     const divisor = totalStaff > 0 ? totalStaff : 1;
 
-    const present = dailyAttendanceRecords.filter(r => r.status === 'Present').length;
+    const present = dailyAttendanceRecords.filter(r => r.status === 'Present' || r.status === 'Late').length;
     const late = dailyAttendanceRecords.filter(r => r.status === 'Late').length;
     const onLeave = dailyAttendanceRecords.filter(r => r.status === 'Leave').length;
     const absent = dailyAttendanceRecords.filter(r => r.status === 'Absent').length;
@@ -460,7 +460,7 @@ const AttendanceCenter = () => {
       late,
       onLeave,
       absent,
-      presentPct: totalStaff > 0 ? Math.round(((present + late) / divisor) * 100) : 0,
+      presentPct: totalStaff > 0 ? Math.round((present / divisor) * 100) : 0,
       latePct: totalStaff > 0 ? Math.round((late / divisor) * 100) : 0,
       leavePct: totalStaff > 0 ? Math.round((onLeave / divisor) * 100) : 0,
       absentPct: totalStaff > 0 ? Math.round((absent / divisor) * 100) : 0,
@@ -486,7 +486,8 @@ const AttendanceCenter = () => {
         (r.location && r.location.toLowerCase().includes(q)) ||
         (r.email && r.email.toLowerCase().includes(q));
 
-      const matchesStatus = statusFilter === 'All' || r.status === statusFilter;
+      const matchesStatus = statusFilter === 'All'
+        || (statusFilter === 'Present' ? (r.status === 'Present' || r.status === 'Late') : r.status === statusFilter);
       const matchesDept = deptFilter === 'All' || r.department === deptFilter;
       const matchesLocation = locationFilter === 'All' || r.location === locationFilter;
 

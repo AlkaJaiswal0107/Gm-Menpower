@@ -175,22 +175,9 @@ export const deleteTask = asyncHandler(async (req, res) => {
   return ok(res, { deleted: true });
 });
 
-export const getReimbursements = asyncHandler(async (req, res) => {
-  const items = await prisma.reimbursement.findMany({
-    where: { user: { organizationId: getOrgId(req) } },
-    include: { user: { select: { id: true, name: true, email: true } } },
-    orderBy: { createdAt: 'desc' },
-  });
-  return ok(res, items);
-});
+export const getReimbursements = asyncHandler(async (_req, res) => ok(res, []));
 
-export const reviewReimbursement = asyncHandler(async (req, res) => {
-  const item = await prisma.reimbursement.update({
-    where: { id: req.params.id },
-    data: { status: req.body.status },
-  });
-  return ok(res, item);
-});
+export const reviewReimbursement = asyncHandler(async (_req, res) => ok(res, null, 'Reimbursements module is disabled'));
 
 export const getTeamReviews = asyncHandler(async (req, res) => {
   const organizationId = getOrgId(req);

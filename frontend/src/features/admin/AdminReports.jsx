@@ -120,15 +120,15 @@ const AdminReports = () => {
         departments: realData.departments || departments,
         payrollList: realData.payrollSnapshots || realData.payslips || payrollList,
         benefits: realData.benefitPlans || benefits,
-        shifts,
+        shifts: realData.shifts || shifts,
         holidays,
         policies: realData.policies || policies,
         systemLogs: realData.auditLogs || systemLogs,
         aiModules,
         jobPosts: realData.jobPosts || [],
-        leaveRequests: realData.leaveRequests || [],
-        attendanceLogs: realData.attendanceLogs || [],
-        organizationName: 'Test LLC'
+        leaveRequests: realData.leaveRequests || realData.leaves || [],
+        attendanceLogs: realData.attendanceLogs || realData.attendance || [],
+        organizationName: realData.organization?.name || 'GW Manpower'
       });
       showToast(`PDF report (${filename}) downloaded successfully.`);
     } catch (err) {

@@ -45,7 +45,7 @@ export const getMyPermissions = asyncHandler(async (req, res) => {
     roleName: role,
     permissions,
     employeePermissions: buildRolePermissions('EMPLOYEE'),
-    entitlements: req.user.organization?.pricingPlan?.entitlements || [],
+    entitlements: [],
     planName: req.user.organization?.plan || 'Enterprise',
     landingPage: `/${role.toLowerCase()}/dashboard`,
   });

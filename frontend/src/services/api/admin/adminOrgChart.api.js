@@ -9,23 +9,32 @@ export const getAdminOrgChart = async (params = {}) => {
   ]);
   const users = usersRes.data?.data || [];
   const departments = deptsRes.data?.data || [];
-  const mapEmp = (u, deptName) => ({
-    id: u.id,
-    type: 'employee',
-    name: u.employeeProfile?.fullName || u.name || u.email,
-    email: u.email,
-    phone: u.employeeProfile?.phone || '',
-    role: u.role,
-    designation: u.employeeProfile?.designation || u.role,
-    department: deptName || u.employeeProfile?.department?.name || 'Unassigned',
-    departmentId: u.employeeProfile?.departmentId || u.employeeProfile?.department?.id || null,
-    location: u.location || u.employeeProfile?.location?.name || '',
-    empId: u.employeeProfile?.employeeId || '',
-    status: u.status || (u.isActive ? 'Active' : 'Inactive'),
-    img: u.avatar || u.employeeProfile?.avatarUrl || '',
-    joinDate: u.employeeProfile?.joiningDate || u.createdAt,
-    children: [],
-  });
+  const mapEmp = (u, deptName) => {
+    const fullName = u.employeeProfile?.fullName || u.name || u.email;
+    const employeeId = u.employeeProfile?.employeeId || '';
+    const avatarUrl = u.avatar || u.employeeProfile?.avatarUrl || '';
+    return {
+      id: u.id,
+      type: 'employee',
+      name: fullName,
+      fullName,
+      email: u.email,
+      phone: u.employeeProfile?.phone || '',
+      role: u.role,
+      designation: u.employeeProfile?.designation || u.role,
+      department: deptName || u.employeeProfile?.department?.name || 'Unassigned',
+      departmentName: deptName || u.employeeProfile?.department?.name || 'Unassigned',
+      departmentId: u.employeeProfile?.departmentId || u.employeeProfile?.department?.id || null,
+      location: u.location || u.employeeProfile?.location?.name || '',
+      empId: employeeId,
+      employeeId,
+      status: u.status || (u.isActive ? 'Active' : 'Inactive'),
+      img: avatarUrl,
+      avatarUrl,
+      joinDate: u.employeeProfile?.joiningDate || u.createdAt,
+      children: [],
+    };
+  };
 
   const deptNodes = departments.map((dept) => {
     const deptEmps = users
@@ -44,6 +53,8 @@ export const getAdminOrgChart = async (params = {}) => {
       color: dept.color || '#4f46e5',
       head: dept.head || '',
       description: dept.description || '',
+      employeeCount: deptEmps.length,
+      allMembers: deptEmps,
       children: [],
       employees: deptEmps,
     };
@@ -67,6 +78,8 @@ export const getAdminOrgChart = async (params = {}) => {
           color: '#64708a',
           head: '',
           description: 'Employees without a department',
+          employeeCount: unassignedEmps.length,
+          allMembers: unassignedEmps,
           children: [],
           employees: unassignedEmps,
         },
