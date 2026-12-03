@@ -95,28 +95,26 @@ const ManagerDashboard = () => {
     { label: 'Performance Alerts', value: metrics.performanceAlerts, icon: AlertTriangle, color: 'text-rose-600 dark:text-rose-400', bg: 'bg-rose-50 dark:bg-rose-950/20' },
   ];
 
-  // Dynamic Attendance Trends calculation (7-day trend)
+  // Dynamic Attendance Trends calculation (7-day trend from real backend attendance logs)
   const attendanceTrends = useMemo(() => {
-    if (dashboardData?.teamAttendanceTrends && dashboardData.teamAttendanceTrends.length > 0) {
-      return dashboardData.teamAttendanceTrends;
+    const backendTrends = activeChartTab === 'this-week'
+      ? dashboardData?.teamAttendanceTrends
+      : dashboardData?.previousAttendanceTrends;
+
+    if (Array.isArray(backendTrends) && backendTrends.length > 0) {
+      return backendTrends;
     }
-    
-    // Fallback: Generate days based on team size & attendance
-    const days = activeChartTab === 'this-week' 
+
+    const days = activeChartTab === 'this-week'
       ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
       : ['Last Mon', 'Last Tue', 'Last Wed', 'Last Thu', 'Last Fri', 'Last Sat', 'Last Sun'];
 
-    const total = metrics.teamSize || 1;
-    return days.map((day, idx) => {
-      // Create reasonable distribution if no backend trend log
-      const presentRatio = idx < 5 ? (metrics.presentToday > 0 ? metrics.presentToday : total) : Math.floor(total * 0.4);
-      return {
-        day,
-        present: Math.min(total, presentRatio),
-        total: total
-      };
-    });
-  }, [dashboardData, activeChartTab, metrics.teamSize, metrics.presentToday]);
+    return days.map((day) => ({
+      day,
+      present: 0,
+      total: metrics.teamSize || 0,
+    }));
+  }, [dashboardData, activeChartTab, metrics.teamSize]);
 
   // Dynamic Index Analytics computation
   const analyticsData = useMemo(() => {

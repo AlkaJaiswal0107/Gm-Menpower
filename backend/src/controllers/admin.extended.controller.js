@@ -1,5 +1,5 @@
 import { Models } from '../models/index.js';
-import { asyncHandler, created, ok } from '../utils/apiResponse.js';
+import { asyncHandler, created, fail, ok } from '../utils/apiResponse.js';
 
 const getOrgId = (req) => req.user?.organizationId || 'org-1';
 
@@ -64,8 +64,40 @@ export const createAnnouncement = asyncHandler(async (req, res) => {
 });
 
 // Attendance Update / Delete
+const parseAttendanceTime = (baseDateStr, val) => {
+  if (val === undefined) return undefined;
+  if (val === null || val === '') return null;
+  const s = String(val).trim();
+  if (/^\d{2}:\d{2}(:\d{2})?$/.test(s)) {
+    const datePart = baseDateStr || new Date().toISOString().split('T')[0];
+    const d = new Date(`${datePart}T${s.length === 5 ? `${s}:00` : s}`);
+    return Number.isNaN(d.getTime()) ? undefined : d;
+  }
+  const d = new Date(s);
+  return Number.isNaN(d.getTime()) ? undefined : d;
+};
+
 export const updateAttendance = asyncHandler(async (req, res) => {
-  const item = await Models.AttendanceLog.update({ where: { id: req.params.id }, data: req.body });
+  const existing = await Models.AttendanceLog.findUnique({ where: { id: req.params.id } });
+  if (!existing) return fail(res, 'Attendance record not found', 404);
+
+  const { status, mode, clockIn, clockOut, notes, locationId, date } = req.body;
+  const baseDate = date || existing.date;
+  const parsedIn = parseAttendanceTime(baseDate, clockIn);
+  const parsedOut = parseAttendanceTime(baseDate, clockOut);
+
+  const item = await Models.AttendanceLog.update({
+    where: { id: req.params.id },
+    data: {
+      ...(status !== undefined ? { status } : {}),
+      ...(mode !== undefined ? { mode } : {}),
+      ...(notes !== undefined ? { notes } : {}),
+      ...(locationId !== undefined ? { locationId: locationId || null } : {}),
+      ...(date !== undefined ? { date } : {}),
+      ...(parsedIn !== undefined && parsedIn !== null ? { clockIn: parsedIn } : {}),
+      ...(parsedOut !== undefined ? { clockOut: parsedOut } : {}),
+    },
+  });
   return ok(res, item);
 });
 

@@ -13,6 +13,8 @@ import {
   createTicket,
   deleteDocument,
   deleteGoal,
+  deleteSkill,
+  deleteTicketMessage,
   downloadDocument,
   enrollBenefit,
   getAttendanceHistory,
@@ -30,11 +32,13 @@ import {
   getResignation,
   getTickets,
   replyTicket,
+  requestIncrement,
   requestLeave,
   submitResignation,
   updateGoal,
   updateProfile,
   uploadDocument,
+  upsertSkill,
 } from './employee.controller.js';
 
 const router = Router();
@@ -70,10 +74,15 @@ router.get('/performance', getPerformance);
 router.post('/performance/goals', createGoal);
 router.patch('/performance/goals/:id', updateGoal);
 router.delete('/performance/goals/:id', deleteGoal);
+router.post('/performance/skills', upsertSkill);
+router.delete('/performance/skills/:id', deleteSkill);
 
 router.get('/tickets', getTickets);
 router.post('/tickets', createTicket);
 router.post('/tickets/:id/reply', replyTicket);
+router.delete('/tickets/:id/messages/:msgId', deleteTicketMessage);
+
+router.post('/increments', requestIncrement);
 
 router.get('/resignation', getResignation);
 router.post('/resignation', submitResignation);

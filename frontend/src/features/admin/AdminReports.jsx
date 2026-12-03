@@ -76,45 +76,6 @@ const REPORT_CATEGORIES = [
   },
 ];
 
-const INITIAL_DEMO_REPORTS = [
-  {
-    id: 'RPT-101',
-    title: 'Workforce Roster & Headcount Demographics',
-    category: 'Workforce Analytics',
-    modules: ['Workforce Analytics'],
-    format: 'Executive Summary & Visual Tables',
-    department: 'All Departments',
-    period: 'Current Active Cycle (October 2026)',
-    size: '1.4 MB',
-    status: 'Generated',
-    createdAt: '2026-10-31T08:00:00.000Z'
-  },
-  {
-    id: 'RPT-103',
-    title: 'Leave Balances, Shift Adherence & Attendance Logs',
-    category: 'Leave & Attendance',
-    modules: ['Leave & Attendance'],
-    format: 'Attendance & Quota Matrix',
-    department: 'All Departments',
-    period: 'Last 30 Days',
-    size: '1.2 MB',
-    status: 'Generated',
-    createdAt: '2026-10-31T10:30:00.000Z'
-  },
-  {
-    id: 'RPT-106',
-    title: 'Regulatory Compliance Policies & Security Audit',
-    category: 'Compliance Audits',
-    modules: ['Compliance', 'System Audit'],
-    format: 'Governance & Security Signoff',
-    department: 'Executive Governance',
-    period: 'Fiscal Year 2026',
-    size: '2.0 MB',
-    status: 'Generated',
-    createdAt: '2026-10-31T12:30:00.000Z'
-  }
-];
-
 const AdminReports = () => {
   const adminContext = useAdmin();
   const {
@@ -134,7 +95,7 @@ const AdminReports = () => {
     aiModules = []
   } = adminContext || {};
 
-  const effectiveReports = customReports.length > 0 ? customReports : INITIAL_DEMO_REPORTS;
+  const effectiveReports = customReports;
 
   const [searchTerm, setSearchTerm] = useState('');
   const [isSchedulerOpen, setIsSchedulerOpen] = useState(false);

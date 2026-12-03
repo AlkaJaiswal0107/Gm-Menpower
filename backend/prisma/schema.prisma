@@ -139,6 +139,7 @@ model EmployeeProfile {
   overtimePolicyId String?
   overtimePolicy   OvertimePolicy?   @relation(fields: [overtimePolicyId], references: [id])
   assignedTasks    Task[]
+  reviews          PerformanceReview[]
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
 }
@@ -327,6 +328,18 @@ model EmployeeSkill {
   level     Int      @default(50)
   category  String   @default("General")
   createdAt DateTime @default(now())
+}
+
+model PerformanceReview {
+  id         String          @id @default(cuid())
+  employeeId String
+  employee   EmployeeProfile @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  reviewer   String
+  period     String
+  rating     String          @default("0")
+  text       String          @db.Text
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
 }
 
 model HelpDeskTicket {

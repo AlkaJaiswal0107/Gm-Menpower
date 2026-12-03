@@ -3,16 +3,20 @@ import { authenticate } from '../../middlewares/auth.middleware.js';
 import { authorizeRoles } from '../../middlewares/role.middleware.js';
 import {
   assignTask,
+  createTeamReview,
   deleteTask,
+  deleteTeamReview,
   getDashboard,
   getReimbursements,
   getTeam,
   getTeamAttendance,
   getTeamLeaves,
+  getTeamReviews,
   getTeamTasks,
   reviewLeave,
   reviewReimbursement,
   updateTask,
+  updateTeamReview,
 } from './manager.controller.js';
 
 const router = Router();
@@ -32,5 +36,10 @@ router.delete('/tasks/:id', deleteTask);
 
 router.get('/reimbursements', getReimbursements);
 router.patch('/reimbursements/:id/review', reviewReimbursement);
+
+router.get('/reviews', getTeamReviews);
+router.post('/reviews', createTeamReview);
+router.patch('/reviews/:id', updateTeamReview);
+router.delete('/reviews/:id', deleteTeamReview);
 
 export default router;

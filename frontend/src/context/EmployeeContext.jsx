@@ -428,6 +428,8 @@ export const EmployeeProvider = ({ children }) => {
             'Present',
           isHalfDay:
             Boolean(item?.isHalfDay),
+          totalHours: item?.totalHours !== undefined ? item.totalHours : (inTime && outTime ? Number(((outTime.getTime() - inTime.getTime()) / 3600000).toFixed(2)) : 0),
+          overtimeMinutes: Number(item?.overtimeMinutes || 0),
           formattedTotalHours,
         };
       });

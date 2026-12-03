@@ -192,13 +192,7 @@ const EmployeeDashboard = () => {
       clockOutTime,
       mode,
       workedSeconds: workedSec,
-      weeklyHours: dashboardData?.attendance?.weeklyHours || [
-        { day: 'Mon', hours: 8.5, logged: true },
-        { day: 'Tue', hours: 8.2, logged: true },
-        { day: 'Wed', hours: 8.0, logged: true },
-        { day: 'Thu', hours: 7.8, logged: true },
-        { day: 'Fri', hours: 8.4, logged: true }
-      ]
+      weeklyHours: dashboardData?.attendance?.weeklyHours || []
     };
   }, [dashboardData?.attendance, contextAttendance]);
 

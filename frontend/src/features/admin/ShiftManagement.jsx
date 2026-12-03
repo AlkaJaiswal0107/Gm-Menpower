@@ -565,6 +565,12 @@ const ShiftManagement = () => {
   const [shiftToEdit, setShiftToEdit] = useState(null);
   const [shiftToDelete, setShiftToDelete] = useState(null);
   const [shiftToAssign, setShiftToAssign] = useState(null);
+
+  useEffect(() => {
+    if (shiftToAssign && users.length === 0 && typeof fetchUsers === 'function') {
+      fetchUsers();
+    }
+  }, [shiftToAssign, users.length, fetchUsers]);
   const [searchTerm, setSearchTerm] = useState('');
   const [isRefreshing, setIsRefreshing] = useState(false);
 

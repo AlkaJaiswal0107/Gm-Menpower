@@ -7,14 +7,40 @@ import { evaluateGeofence } from '../../utils/geofence.js';
 import { serializeAttendance, serializeUser } from '../../utils/serializers.js';
 
 export const getDashboard = asyncHandler(async (req, res) => {
-  const todayStr = new Date().toISOString().split('T')[0];
-  const [todayAttendance, tasks, leaves, approvedLeaves, announcements] = await Promise.all([
+  const now = new Date();
+  const todayStr = now.toISOString().split('T')[0];
+
+  // Compute Monday..Friday date strings for the current week
+  const dayOfWeek = now.getDay(); // 0=Sun..6=Sat
+  const diffToMon = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+  const monday = new Date(now);
+  monday.setHours(0, 0, 0, 0);
+  monday.setDate(now.getDate() + diffToMon);
+  const weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map((label, idx) => {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + idx);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return { label, dateStr: `${yyyy}-${mm}-${dd}` };
+  });
+
+  const [todayAttendance, weekLogs, tasks, goals, leaves, approvedLeaves, announcements] = await Promise.all([
     prisma.attendanceLog.findFirst({
       where: { userId: req.user.id, date: todayStr },
       orderBy: { clockIn: 'desc' },
     }),
+    prisma.attendanceLog.findMany({
+      where: { userId: req.user.id, date: { in: weekDays.map((w) => w.dateStr) } },
+    }),
     prisma.task.findMany({
       where: { assigneeId: req.user.employeeProfile?.id || '' },
+      orderBy: { createdAt: 'desc' },
+      take: 10,
+    }),
+    prisma.performanceGoal.findMany({
+      where: { userId: req.user.id },
+      orderBy: { createdAt: 'desc' },
       take: 10,
     }),
     prisma.leaveRequest.findMany({
@@ -52,6 +78,20 @@ export const getDashboard = asyncHandler(async (req, res) => {
     shiftDetails: emp?.shift || null,
   };
 
+  const weeklyHours = weekDays.map(({ label, dateStr }) => {
+    const dayLogs = weekLogs.filter((l) => l.date === dateStr);
+    const totalMs = dayLogs.reduce((sum, l) => {
+      if (!l.clockIn) return sum;
+      const start = new Date(l.clockIn).getTime();
+      const end = l.clockOut
+        ? new Date(l.clockOut).getTime()
+        : (dateStr === todayStr ? now.getTime() : start);
+      return sum + Math.max(0, end - start);
+    }, 0);
+    const hours = Number((totalMs / 3600000).toFixed(1));
+    return { day: label, hours, logged: dayLogs.length > 0 };
+  });
+
   return ok(res, {
     employee: employeeSummary,
     locationDetails: req.user.location,
@@ -59,6 +99,7 @@ export const getDashboard = asyncHandler(async (req, res) => {
       isClockedIn: Boolean(todayAttendance && !todayAttendance.clockOut),
       clockInTime: todayAttendance?.clockIn || null,
       mode: todayAttendance?.mode || 'App Geo Check-in',
+      weeklyHours,
     },
     leaveBalance: {
       sick: Math.max(0, 6 - used('sick')),
@@ -67,6 +108,7 @@ export const getDashboard = asyncHandler(async (req, res) => {
       unpaid: used('unpaid'),
     },
     tasks,
+    goals,
     leaves,
     announcements,
   });
@@ -111,13 +153,36 @@ export const clockIn = asyncHandler(async (req, res) => {
   const now = new Date();
   const dateStr = now.toISOString().split('T')[0];
 
+  const assignedShift = req.user.employeeProfile?.shift
+    || (req.user.organizationId
+      ? await prisma.shift.findFirst({ where: { organizationId: req.user.organizationId, isDefault: true } })
+      : null);
+
+  let computedStatus = 'Present';
+  if (assignedShift?.startTime) {
+    const [sh, sm] = String(assignedShift.startTime).split(':').map(Number);
+    if (!Number.isNaN(sh) && !Number.isNaN(sm)) {
+      const shiftStartMin = sh * 60 + sm;
+      const graceInMin = Number(assignedShift.graceInMin ?? 15);
+      const nowMin = now.getHours() * 60 + now.getMinutes();
+      if (nowMin > shiftStartMin + graceInMin) {
+        computedStatus = 'Late';
+      }
+    }
+  } else {
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    if (nowMin > 9 * 60 + 15) {
+      computedStatus = 'Late';
+    }
+  }
+
   const log = await prisma.attendanceLog.create({
     data: {
       userId: req.user.id,
       locationId: location?.id || null,
       date: dateStr,
       clockIn: now,
-      status: 'Present',
+      status: computedStatus,
       mode: mode || 'App Geo Check-in',
       latitude: latitude != null ? Number(latitude) : null,
       longitude: longitude != null ? Number(longitude) : null,
@@ -151,12 +216,61 @@ export const clockOut = asyncHandler(async (req, res) => {
 });
 
 export const getAttendanceHistory = asyncHandler(async (req, res) => {
-  const logs = await prisma.attendanceLog.findMany({
-    where: { userId: req.user.id },
-    include: { location: true },
-    orderBy: { clockIn: 'desc' },
+  const [logs, defaultShift, defaultOt] = await Promise.all([
+    prisma.attendanceLog.findMany({
+      where: { userId: req.user.id },
+      include: { location: true },
+      orderBy: { clockIn: 'desc' },
+    }),
+    req.user.organizationId
+      ? prisma.shift.findFirst({ where: { organizationId: req.user.organizationId, isDefault: true } })
+      : Promise.resolve(null),
+    req.user.organizationId
+      ? prisma.overtimePolicy.findFirst({ where: { organizationId: req.user.organizationId, isDefault: true } })
+      : Promise.resolve(null),
+  ]);
+
+  const activeShift = req.user.employeeProfile?.shift || defaultShift;
+  const activeOt = req.user.employeeProfile?.overtimePolicy || defaultOt;
+  const shiftWorkingMin = Number(activeShift?.workingHoursMin || 480);
+  const minOtMin = Number(activeOt?.minOvertimeMin || 30);
+
+  let totalWorkedMinutes = 0;
+  let overtimeLogsCount = 0;
+  let presentDaysCount = 0;
+  let lateDaysCount = 0;
+
+  const enriched = logs.map((log) => {
+    const base = serializeAttendance(log);
+    const workedMin = log.clockIn && log.clockOut
+      ? Math.max(0, Math.round((new Date(log.clockOut).getTime() - new Date(log.clockIn).getTime()) / 60000))
+      : 0;
+    const totalHours = Number((workedMin / 60).toFixed(2));
+    const overtimeMinutes = workedMin >= shiftWorkingMin + minOtMin ? workedMin - shiftWorkingMin : 0;
+
+    totalWorkedMinutes += workedMin;
+    if (overtimeMinutes > 0) overtimeLogsCount += 1;
+    if (log.status === 'Present' || log.status === 'Late') presentDaysCount += 1;
+    if (log.status === 'Late') lateDaysCount += 1;
+
+    return {
+      ...base,
+      totalWorkedMin: workedMin,
+      totalHours,
+      overtimeMinutes,
+    };
   });
-  return ok(res, logs.map(serializeAttendance));
+
+  return res.json({
+    success: true,
+    data: enriched,
+    summary: {
+      presentDays: presentDaysCount,
+      lateDays: lateDaysCount,
+      totalWorkedHours: Number((totalWorkedMinutes / 60).toFixed(1)),
+      overtimeLogs: overtimeLogsCount,
+    },
+  });
 });
 
 // Leaves
@@ -220,35 +334,123 @@ export const deleteDocument = asyncHandler(async (req, res) => {
 });
 
 // Performance Goals & Skills
+const isElevatedRole = (role) => ['ADMIN', 'HR', 'MANAGER', 'SUPER_ADMIN'].includes(String(role || '').toUpperCase());
+
 export const getPerformance = asyncHandler(async (req, res) => {
-  const [goals, skills] = await Promise.all([
-    prisma.performanceGoal.findMany({ where: { userId: req.user.id }, orderBy: { createdAt: 'desc' } }),
+  const managerView = isElevatedRole(req.user.role) && req.user.organizationId;
+  const goalWhere = managerView
+    ? { user: { organizationId: req.user.organizationId } }
+    : { userId: req.user.id };
+
+  const [rawGoals, skills, reviews] = await Promise.all([
+    prisma.performanceGoal.findMany({
+      where: goalWhere,
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            employeeProfile: { select: { id: true, fullName: true } },
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    }),
     prisma.employeeSkill.findMany({ where: { userId: req.user.id }, orderBy: { createdAt: 'desc' } }),
+    prisma.performanceReview.findMany({
+      where: { employeeId: req.user.employeeProfile?.id || '' },
+      orderBy: { createdAt: 'desc' },
+    }),
   ]);
-  return ok(res, { goals, skills, reviews: [] });
+
+  const goals = rawGoals.map(({ user, ...g }) => ({
+    ...g,
+    employeeId: user?.employeeProfile?.id || g.userId,
+    assignedTo: user?.employeeProfile?.fullName || user?.name || '',
+  }));
+
+  return ok(res, { goals, skills, reviews });
 });
 
 export const createGoal = asyncHandler(async (req, res) => {
+  let targetUserId = req.user.id;
+  const requestedAssignee = req.body.userId || req.body.employeeId || req.body.assigneeId;
+
+  if (isElevatedRole(req.user.role) && requestedAssignee) {
+    const profile = await prisma.employeeProfile.findUnique({
+      where: { id: String(requestedAssignee) },
+      select: { userId: true },
+    });
+    targetUserId = profile?.userId || String(requestedAssignee);
+  }
+
+  const rawDue = req.body.dueDate || req.body.deadline;
   const goal = await prisma.performanceGoal.create({
     data: {
-      userId: req.user.id,
+      userId: targetUserId,
       title: req.body.title,
       category: req.body.category || 'Operations',
       priority: req.body.priority || 'Medium',
       progress: Number(req.body.progress) || 0,
-      dueDate: req.body.dueDate ? new Date(req.body.dueDate) : null,
+      status: req.body.status || 'On Track',
+      dueDate: rawDue ? new Date(rawDue) : null,
     },
   });
   return created(res, goal);
 });
 
 export const updateGoal = asyncHandler(async (req, res) => {
-  const goal = await prisma.performanceGoal.update({ where: { id: req.params.id }, data: req.body });
+  const { title, category, priority, progress, status, dueDate, deadline } = req.body;
+  const rawDue = dueDate !== undefined ? dueDate : deadline;
+  const goal = await prisma.performanceGoal.update({
+    where: { id: req.params.id },
+    data: {
+      ...(title !== undefined ? { title } : {}),
+      ...(category !== undefined ? { category } : {}),
+      ...(priority !== undefined ? { priority } : {}),
+      ...(progress !== undefined ? { progress: Number(progress) } : {}),
+      ...(status !== undefined ? { status } : {}),
+      ...(rawDue !== undefined ? { dueDate: rawDue ? new Date(rawDue) : null } : {}),
+    },
+  });
   return ok(res, goal);
 });
 
 export const deleteGoal = asyncHandler(async (req, res) => {
-  await prisma.performanceGoal.deleteMany({ where: { id: req.params.id, userId: req.user.id } });
+  const where = isElevatedRole(req.user.role) && req.user.organizationId
+    ? { id: req.params.id, user: { organizationId: req.user.organizationId } }
+    : { id: req.params.id, userId: req.user.id };
+  await prisma.performanceGoal.deleteMany({ where });
+  return ok(res, { deleted: true });
+});
+
+export const upsertSkill = asyncHandler(async (req, res) => {
+  const name = String(req.body.name || '').trim();
+  if (!name) return fail(res, 'Skill name is required', 400);
+
+  const level = Math.max(0, Math.min(100, Number(req.body.level ?? 50)));
+  const category = req.body.category || 'General';
+
+  const existing = await prisma.employeeSkill.findFirst({
+    where: { userId: req.user.id, name },
+  });
+
+  const skill = existing
+    ? await prisma.employeeSkill.update({
+        where: { id: existing.id },
+        data: { level, category },
+      })
+    : await prisma.employeeSkill.create({
+        data: { userId: req.user.id, name, level, category },
+      });
+
+  return created(res, skill);
+});
+
+export const deleteSkill = asyncHandler(async (req, res) => {
+  await prisma.employeeSkill.deleteMany({
+    where: { id: req.params.id, userId: req.user.id },
+  });
   return ok(res, { deleted: true });
 });
 
@@ -425,4 +627,37 @@ export const downloadDocument = asyncHandler(async (req, res) => {
     }
   }
   return ok(res, doc);
+});
+
+export const requestIncrement = asyncHandler(async (req, res) => {
+  const requestedAmount = Number(req.body.requestedAmount ?? req.body.amount ?? 0);
+  if (!requestedAmount || requestedAmount <= 0) {
+    return fail(res, 'Valid requested amount is required', 400);
+  }
+  const currentSalary = req.body.currentSalary !== undefined
+    ? Number(req.body.currentSalary)
+    : Number(req.user.employeeProfile?.baseSalary ?? 0);
+  const item = await prisma.incrementRequest.create({
+    data: {
+      userId: req.user.id,
+      currentSalary,
+      requestedAmount,
+      reason: req.body.reason || null,
+      status: 'Pending',
+    },
+  });
+  return created(res, item);
+});
+
+export const deleteTicketMessage = asyncHandler(async (req, res) => {
+  const { id: ticketId, msgId } = req.params;
+  const msg = await prisma.ticketMessage.findUnique({ where: { id: msgId } });
+  if (!msg || msg.ticketId !== ticketId) {
+    return fail(res, 'Message not found', 404);
+  }
+  if (msg.senderId && msg.senderId !== req.user.id) {
+    return fail(res, 'You can only delete your own messages', 403);
+  }
+  await prisma.ticketMessage.delete({ where: { id: msgId } });
+  return ok(res, { deleted: true });
 });

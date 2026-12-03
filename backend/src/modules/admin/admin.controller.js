@@ -497,15 +497,58 @@ export const deleteUser = asyncHandler(async (req, res) => {
 
 // Shifts & Overtime & Holidays & Calendars
 export const getShifts = asyncHandler(async (req, res) => {
-  const shifts = await prisma.shift.findMany({ where: { organizationId: getOrgId(req) } });
+  const shifts = await prisma.shift.findMany({
+    where: { organizationId: getOrgId(req) },
+    include: { _count: { select: { employees: true } } },
+    orderBy: [{ isDefault: 'desc' }, { createdAt: 'asc' }],
+  });
   return ok(res, shifts);
 });
 export const createShift = asyncHandler(async (req, res) => {
-  const shift = await prisma.shift.create({ data: { ...req.body, organizationId: getOrgId(req) } });
+  const organizationId = getOrgId(req);
+  const { name, startTime, endTime, breakDurationMin, workingHoursMin, graceInMin, graceOutMin, isDefault } = req.body;
+  if (isDefault) {
+    await prisma.shift.updateMany({ where: { organizationId }, data: { isDefault: false } });
+  }
+  const shift = await prisma.shift.create({
+    data: {
+      name: name || 'Shift',
+      startTime: startTime || '09:00',
+      endTime: endTime || '18:00',
+      breakDurationMin: Number(breakDurationMin ?? 60),
+      workingHoursMin: Number(workingHoursMin ?? 480),
+      graceInMin: Number(graceInMin ?? 15),
+      graceOutMin: Number(graceOutMin ?? 15),
+      isDefault: Boolean(isDefault),
+      organizationId,
+    },
+    include: { _count: { select: { employees: true } } },
+  });
   return created(res, shift);
 });
 export const updateShift = asyncHandler(async (req, res) => {
-  const shift = await prisma.shift.update({ where: { id: req.params.id }, data: req.body });
+  const organizationId = getOrgId(req);
+  const { name, startTime, endTime, breakDurationMin, workingHoursMin, graceInMin, graceOutMin, isDefault } = req.body;
+  if (isDefault === true) {
+    await prisma.shift.updateMany({
+      where: { organizationId, id: { not: req.params.id } },
+      data: { isDefault: false },
+    });
+  }
+  const shift = await prisma.shift.update({
+    where: { id: req.params.id },
+    data: {
+      ...(name !== undefined ? { name } : {}),
+      ...(startTime !== undefined ? { startTime } : {}),
+      ...(endTime !== undefined ? { endTime } : {}),
+      ...(breakDurationMin !== undefined ? { breakDurationMin: Number(breakDurationMin) } : {}),
+      ...(workingHoursMin !== undefined ? { workingHoursMin: Number(workingHoursMin) } : {}),
+      ...(graceInMin !== undefined ? { graceInMin: Number(graceInMin) } : {}),
+      ...(graceOutMin !== undefined ? { graceOutMin: Number(graceOutMin) } : {}),
+      ...(isDefault !== undefined ? { isDefault: Boolean(isDefault) } : {}),
+    },
+    include: { _count: { select: { employees: true } } },
+  });
   return ok(res, shift);
 });
 export const deleteShift = asyncHandler(async (req, res) => {

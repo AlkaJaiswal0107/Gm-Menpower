@@ -1,4 +1,8 @@
-export const getManagerReviews = async () => ({ data: { success: true, data: [] } });
-export const createManagerReview = async (data) => ({ data: { success: true, data } });
-export const updateManagerReview = async (id, data) => ({ data: { success: true, data: { id, ...data } } });
-export const deleteManagerReview = async () => ({ data: { success: true, data: { deleted: true } } });
+import { createModuleApi } from '../moduleClient';
+
+const api = createModuleApi('managerReviews');
+
+export const getManagerReviews = () => api.get('/manager/reviews');
+export const createManagerReview = (data) => api.post('/manager/reviews', data);
+export const updateManagerReview = (id, data) => api.patch(`/manager/reviews/${id}`, data);
+export const deleteManagerReview = (id) => api.delete(`/manager/reviews/${id}`);

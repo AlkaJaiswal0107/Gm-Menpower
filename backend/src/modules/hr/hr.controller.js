@@ -126,21 +126,54 @@ export const updateTicketStatus = asyncHandler(async (req, res) => {
   return ok(res, ticket);
 });
 
+const serializeExit = (e) => ({
+  ...e,
+  employee: {
+    fullName: e.user?.employeeProfile?.fullName || e.user?.name || 'Unknown Employee',
+    employeeId: e.user?.employeeProfile?.employeeId || 'EMP-000',
+    avatarUrl: e.user?.avatar || null,
+    department: e.user?.employeeProfile?.department || null,
+  },
+  submissionDate: e.createdAt,
+  lastWorkingDay: e.lastWorkingDate,
+});
+
+const exitUserInclude = {
+  user: {
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      avatar: true,
+      employeeProfile: {
+        include: { department: true },
+      },
+    },
+  },
+};
+
 export const getExits = asyncHandler(async (req, res) => {
   const exits = await prisma.resignation.findMany({
     where: { user: { organizationId: getOrgId(req) } },
-    include: { user: { select: { id: true, email: true, name: true, employeeProfile: true } } },
+    include: exitUserInclude,
     orderBy: { createdAt: 'desc' },
   });
-  return ok(res, exits);
+  return ok(res, exits.map(serializeExit));
 });
 
 export const updateExitStatus = asyncHandler(async (req, res) => {
+  const { status, clearanceStatus, lastWorkingDate, lastWorkingDay, finalLastWorkingDay } = req.body;
+  const rawLwd = finalLastWorkingDay ?? lastWorkingDay ?? lastWorkingDate;
   const exit = await prisma.resignation.update({
     where: { id: req.params.id },
-    data: req.body,
+    data: {
+      ...(status !== undefined ? { status } : {}),
+      ...(clearanceStatus !== undefined ? { clearanceStatus } : {}),
+      ...(rawLwd !== undefined ? { lastWorkingDate: rawLwd ? new Date(rawLwd) : null } : {}),
+    },
+    include: exitUserInclude,
   });
-  return ok(res, exit);
+  return ok(res, serializeExit(exit));
 });
 
 export const getPayrollSnapshots = asyncHandler(async (req, res) => {
