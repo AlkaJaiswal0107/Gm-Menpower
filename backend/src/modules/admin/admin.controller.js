@@ -255,11 +255,11 @@ export const getAllUsers = asyncHandler(async (req, res) => {
     ...(locationId ? { locationId: String(locationId) } : {}),
     ...(search
       ? {
-          OR: [
-            { name: { contains: search } },
-            { email: { contains: search } },
-          ],
-        }
+        OR: [
+          { name: { contains: search } },
+          { email: { contains: search } },
+        ],
+      }
       : {}),
   };
 
@@ -578,17 +578,82 @@ export const createHoliday = asyncHandler(async (_req, res) => fail(res, 'Holida
 export const deleteHoliday = asyncHandler(async (_req, res) => fail(res, 'Holidays module is disabled', 410));
 
 // Policies, Roles, Attendance, Audit Logs
+const serializePolicy = (item) => {
+  let meta = {};
+  if (item.summary && typeof item.summary === 'string' && item.summary.startsWith('{')) {
+    try {
+      meta = JSON.parse(item.summary) || {};
+    } catch {
+      meta = { description: item.summary };
+    }
+  } else if (item.summary) {
+    meta = { description: item.summary };
+  }
+  return {
+    ...item,
+    name: item.title,
+    requiresSignature: Boolean(item.mandatory),
+    description: meta.description || '',
+    department: meta.department || 'All',
+    owner: meta.owner || 'HR Dept',
+    expiryDate: meta.expiryDate || '',
+    pdfName: meta.pdfName || '',
+    pdfData: meta.pdfData || '',
+    date: item.effectiveDate ? new Date(item.effectiveDate).toISOString().split('T')[0] : '',
+    acknowledgments: String(item._count?.acknowledgements ?? 0),
+  };
+};
+
+const buildPolicyData = (body = {}) => {
+  const title = body.title || body.name;
+  const effectiveRaw = body.effectiveDate || body.date;
+  const metaPayload = {
+    description: body.description ?? body.summary ?? '',
+    department: body.department || '',
+    owner: body.owner || '',
+    expiryDate: body.expiryDate || '',
+    pdfName: body.pdfName || '',
+    pdfData: body.pdfData || '',
+  };
+  return {
+    ...(title !== undefined ? { title: String(title).trim() } : {}),
+    ...(body.category !== undefined ? { category: body.category || 'General' } : {}),
+    ...(body.version !== undefined ? { version: String(body.version || '1.0') } : {}),
+    ...(effectiveRaw !== undefined ? { effectiveDate: effectiveRaw ? new Date(effectiveRaw) : null } : {}),
+    ...(body.status !== undefined ? { status: body.status || 'Active' } : {}),
+    ...(body.mandatory !== undefined || body.requiresSignature !== undefined
+      ? { mandatory: Boolean(body.mandatory ?? body.requiresSignature) }
+      : {}),
+    summary: JSON.stringify(metaPayload),
+  };
+};
+
 export const getPolicies = asyncHandler(async (req, res) => {
-  const items = await prisma.policy.findMany({ where: { organizationId: getOrgId(req) } });
-  return ok(res, items);
+  const items = await prisma.policy.findMany({
+    where: { organizationId: getOrgId(req) },
+    include: { _count: { select: { acknowledgements: true } } },
+    orderBy: { createdAt: 'desc' },
+  });
+  return ok(res, items.map(serializePolicy));
 });
 export const createPolicy = asyncHandler(async (req, res) => {
-  const item = await prisma.policy.create({ data: { ...req.body, organizationId: getOrgId(req) } });
-  return created(res, item);
+  const data = buildPolicyData(req.body);
+  if (!data.title) return fail(res, 'Policy title/name is required', 400);
+  if (!data.category) data.category = 'General';
+  const item = await prisma.policy.create({
+    data: { ...data, organizationId: getOrgId(req) },
+    include: { _count: { select: { acknowledgements: true } } },
+  });
+  return created(res, serializePolicy(item));
 });
 export const updatePolicy = asyncHandler(async (req, res) => {
-  const item = await prisma.policy.update({ where: { id: req.params.id }, data: req.body });
-  return ok(res, item);
+  const data = buildPolicyData(req.body);
+  const item = await prisma.policy.update({
+    where: { id: req.params.id },
+    data,
+    include: { _count: { select: { acknowledgements: true } } },
+  });
+  return ok(res, serializePolicy(item));
 });
 export const deletePolicy = asyncHandler(async (req, res) => {
   await prisma.policy.delete({ where: { id: req.params.id } });
