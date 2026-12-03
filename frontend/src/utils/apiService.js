@@ -107,7 +107,7 @@ export const employeeAPI = {
   aiDocumentAnalyze: (formData) => API.post('/employee/ai/document-analyze', formData),
   aiAnalytics: async (query) => ({ data: { success: true, data: { answer: `Analytics for: ${query}`, metrics: [] } } }),
   aiGenerateLetter: async (letterType, contextData) => ({ data: { success: true, data: { content: `${letterType} letter for ${contextData?.employeeName || 'Employee'}` } } }),
-  aiCopilotChat: async (message) => ({ data: { success: true, data: { reply: `Copilot response for: "${message}"` } } }),
+  aiCopilotChat: (message, payload = {}) => API.post('/employee/ai/copilot', { message, ...payload }),
 };
 
 // ============================================================
@@ -550,7 +550,7 @@ export const approvalWorkflowAPI = {
 };
 
 export const aiCopilotAPI = {
-  chat: ({ message }) => employeeAPI.aiCopilotChat(message),
+  chat: ({ message, ...rest }) => employeeAPI.aiCopilotChat(message, rest),
   getHistory: async () => ({ data: { success: true, data: [] } }),
   getSuggestions: async () => ({ data: { success: true, data: [] } }),
 };

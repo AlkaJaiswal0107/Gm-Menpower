@@ -3,7 +3,6 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   ChevronLeft,
   ChevronRight,
-  LogOut,
   ChevronDown,
   Building2,
   ArrowLeftRight
@@ -47,12 +46,12 @@ const MenuItem = ({ item, isExpanded, activeItemRef, onItemClick, isCurrentActiv
         )
       }
     >
-      <Icon 
-        size={19} 
+      <Icon
+        size={19}
         className={cn(
-          "shrink-0 transition-colors duration-150", 
+          "shrink-0 transition-colors duration-150",
           isCurrentActive ? "text-[#5545E8] dark:text-indigo-400" : "text-[#64708A] dark:text-slate-400 group-hover:text-[#5545E8]"
-        )} 
+        )}
       />
       {isExpanded && (
         <span className="truncate flex-1 text-left tracking-tight">
@@ -121,7 +120,7 @@ const PERM_TO_FEATURE_MAP = {
 };
 
 const Sidebar = ({ collapsed, setCollapsed, allRoles, onItemClick, isMobile = false, className }) => {
-  const { logout, effectiveRole, user } = useAuth();
+  const { effectiveRole, user } = useAuth();
   const { hasModuleAccess, roleName, hasEntitlement } = usePermissionContext();
   const location = useLocation();
   const navigate = useNavigate();
@@ -310,13 +309,13 @@ const Sidebar = ({ collapsed, setCollapsed, allRoles, onItemClick, isMobile = fa
       if (item.items) allFlattenedItems.push(...item.items);
       else if (item.path) allFlattenedItems.push(item);
     });
-    
+
     // 1. Exact match has highest priority
     const exact = allFlattenedItems.find(it => it.path === location.pathname);
     if (exact) return exact.path;
-    
+
     // 2. Fallback for nested subpaths: find longest matching path prefix
-    const matches = allFlattenedItems.filter(it => 
+    const matches = allFlattenedItems.filter(it =>
       it.path && it.path !== '/' && location.pathname.startsWith(it.path + '/')
     );
     if (matches.length > 0) {
@@ -412,8 +411,8 @@ const Sidebar = ({ collapsed, setCollapsed, allRoles, onItemClick, isMobile = fa
         {!isExpanded ? (
           orgBrand.logo && !isSuperAdminScope ? (
             <div className="w-9 h-9 rounded-xl bg-white border border-white/80 flex items-center justify-center shrink-0 shadow-sm p-1 overflow-hidden">
-              <img 
-                src={orgBrand.logo} 
+              <img
+                src={orgBrand.logo}
                 alt={orgBrand.name}
                 onError={() => setOrgBrand(prev => ({ ...prev, logo: null }))}
               />
@@ -424,8 +423,8 @@ const Sidebar = ({ collapsed, setCollapsed, allRoles, onItemClick, isMobile = fa
         ) : orgBrand.logo && !isSuperAdminScope ? (
           <div className="w-full flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-white border border-white/80 flex items-center justify-center shrink-0 shadow-sm p-1 overflow-hidden">
-              <img 
-                src={orgBrand.logo} 
+              <img
+                src={orgBrand.logo}
                 alt={orgBrand.name}
                 onError={() => setOrgBrand(prev => ({ ...prev, logo: null }))}
               />
@@ -458,9 +457,9 @@ const Sidebar = ({ collapsed, setCollapsed, allRoles, onItemClick, isMobile = fa
           </div>
 
           <div className="flex items-center gap-1.5 mt-1">
-             <h4 className="text-xs font-extrabold text-[#20264A] dark:text-white capitalize truncate">
-                {currentScope === baseFunctionalScope ? (roleName || currentScope) : currentScope} Console
-             </h4>
+            <h4 className="text-xs font-extrabold text-[#20264A] dark:text-white capitalize truncate">
+              {currentScope === baseFunctionalScope ? (roleName || currentScope) : currentScope} Console
+            </h4>
           </div>
           {activeLabel && (
             <p className="text-[10px] font-semibold text-[#5145E5] dark:text-indigo-400 mt-0.5 truncate">
@@ -544,13 +543,13 @@ const Sidebar = ({ collapsed, setCollapsed, allRoles, onItemClick, isMobile = fa
                       exit={{ height: 0, opacity: 0 }}
                       transition={{ duration: 0.2, ease: "easeOut" }}>
                       {item.items.map((subItem, idx) => (
-                        <MenuItem 
-                          key={idx} 
-                          item={subItem} 
-                          isExpanded={isExpanded} 
-                          activeItemRef={activeItemRef} 
+                        <MenuItem
+                          key={idx}
+                          item={subItem}
+                          isExpanded={isExpanded}
+                          activeItemRef={activeItemRef}
                           isCurrentActive={activePath === subItem.path}
-                          onItemClick={onItemClick} 
+                          onItemClick={onItemClick}
                         />
                       ))}
                     </motion.div>
@@ -560,13 +559,13 @@ const Sidebar = ({ collapsed, setCollapsed, allRoles, onItemClick, isMobile = fa
             );
           }
           return (
-            <MenuItem 
-              key={index} 
-              item={item} 
-              isExpanded={isExpanded} 
-              activeItemRef={activeItemRef} 
+            <MenuItem
+              key={index}
+              item={item}
+              isExpanded={isExpanded}
+              activeItemRef={activeItemRef}
               isCurrentActive={activePath === item.path}
-              onItemClick={onItemClick} 
+              onItemClick={onItemClick}
             />
           );
         })}
@@ -574,39 +573,6 @@ const Sidebar = ({ collapsed, setCollapsed, allRoles, onItemClick, isMobile = fa
 
       {/* Bottom Section */}
       <div className="p-3 border-t border-white/75 dark:border-slate-800 shrink-0">
-        <div className={cn(
-          "flex items-center gap-2",
-          !isExpanded ? "justify-center" : "justify-between"
-        )}>
-          {isExpanded && (
-            <div className="flex-1 min-w-0 text-left pr-2">
-              <p className="text-[10px] font-bold text-[#20264A]/55 dark:text-slate-400 uppercase tracking-wider">Signed in as</p>
-              <div className="text-xs font-extrabold text-[#20264A] dark:text-white uppercase truncate">
-                {effectiveRole || user?.role || 'User'}
-              </div>
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={logout}
-            title="Sign out of account"
-            aria-label="Logout"
-            className={cn(
-              "relative shrink-0 flex items-center justify-center transition-all cursor-pointer rounded-xl font-bold shadow-xs active:scale-95",
-              "text-rose-600 bg-white/75 border border-rose-200/80 hover:bg-rose-600 hover:text-white hover:border-rose-600",
-              isExpanded ? "gap-2 px-3.5 py-2 text-xs" : "p-2.5"
-            )}
-          >
-            <LogOut size={18} />
-            {isExpanded && <span>Logout</span>}
-            {!isExpanded && (
-              <div className="absolute left-full ml-3 px-2.5 py-1.5 bg-rose-600 text-white text-xs font-semibold rounded-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-all duration-150 whitespace-nowrap z-50 shadow-xl">
-                Logout
-              </div>
-            )}
-          </button>
-        </div>
-
         {/* Collapse Toggle */}
         <button
           type="button"

@@ -5,6 +5,7 @@ import { validateBody } from '../../middlewares/validate.middleware.js';
 import { leaveRequestSchema } from '../../validators/core.validator.js';
 import {
   acknowledgePolicy,
+  aiCopilotChat,
   cancelLeave,
   clockIn,
   clockOut,
@@ -83,6 +84,7 @@ router.post('/tickets/:id/reply', replyTicket);
 router.delete('/tickets/:id/messages/:msgId', deleteTicketMessage);
 
 router.post('/increments', requestIncrement);
+router.post('/ai/copilot', aiCopilotChat);
 
 router.get('/resignation', getResignation);
 router.post('/resignation', submitResignation);

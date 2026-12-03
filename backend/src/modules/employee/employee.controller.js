@@ -632,3 +632,117 @@ export const deleteTicketMessage = asyncHandler(async (req, res) => {
   await prisma.ticketMessage.delete({ where: { id: msgId } });
   return ok(res, { deleted: true });
 });
+
+export const aiCopilotChat = asyncHandler(async (req, res) => {
+  const message = String(req.body.message || '').trim();
+  const q = message.toLowerCase();
+  const orgId = req.user.organizationId;
+  const role = String(req.user.role || 'EMPLOYEE').toUpperCase();
+  const isElevated = ['ADMIN', 'HR', 'MANAGER', 'SUPER_ADMIN'].includes(role);
+  const todayStr = new Date().toISOString().split('T')[0];
+
+  if (!message) {
+    return ok(res, { reply: 'Please enter a question to query your workspace data.' });
+  }
+
+  // 1. Location & Department headcount
+  if (q.includes('location') || q.includes('department') || q.includes('headcount') || q.includes('staff') || q.includes('employee')) {
+    const [locations, departments, users] = await Promise.all([
+      prisma.location.findMany({ where: { organizationId: orgId }, select: { id: true, name: true, radiusMeters: true } }),
+      prisma.department.findMany({ where: { organizationId: orgId }, select: { id: true, name: true } }),
+      prisma.user.findMany({
+        where: { organizationId: orgId, isActive: true },
+        select: {
+          id: true,
+          name: true,
+          role: true,
+          location: { select: { name: true } },
+          employeeProfile: { select: { department: { select: { name: true } }, location: { select: { name: true } } } },
+        },
+      }),
+    ]);
+
+    const locCounts = new Map();
+    const deptCounts = new Map();
+    for (const u of users) {
+      const locName = u.employeeProfile?.location?.name || u.location?.name || 'Unassigned';
+      const deptName = u.employeeProfile?.department?.name || 'Unassigned';
+      locCounts.set(locName, (locCounts.get(locName) || 0) + 1);
+      deptCounts.set(deptName, (deptCounts.get(deptName) || 0) + 1);
+    }
+
+    const locLines = Array.from(locCounts.entries()).map(([k, v]) => `• ${k}: ${v}`).join('\n');
+    const deptLines = Array.from(deptCounts.entries()).map(([k, v]) => `• ${k}: ${v}`).join('\n');
+
+    return ok(res, {
+      reply: `Active Users: ${users.length} | Locations: ${locations.length} | Departments: ${departments.length}\n\nBy Location:\n${locLines || '• No records'}\n\nBy Department:\n${deptLines || '• No records'}`,
+    });
+  }
+
+  // 2. Attendance / Late / Clock-in
+  if (q.includes('attendance') || q.includes('late') || q.includes('clock') || q.includes('punch') || q.includes('present')) {
+    const where = isElevated ? { user: { organizationId: orgId }, date: todayStr } : { userId: req.user.id };
+    const logs = await prisma.attendanceLog.findMany({
+      where,
+      include: { user: { select: { name: true } }, location: { select: { name: true } } },
+      orderBy: { clockIn: 'desc' },
+      take: 10,
+    });
+    const lateList = logs.filter((l) => String(l.status).toLowerCase() === 'late');
+    const activeList = logs.filter((l) => !l.clockOut);
+    if (isElevated) {
+      const names = logs.map((l) => `• ${l.user?.name || 'User'} — ${l.status} (${l.location?.name || 'No Site'})`).join('\n');
+      return ok(res, {
+        reply: `Today (${todayStr}): ${logs.length} check-ins, ${lateList.length} late, ${activeList.length} currently active.\n\n${names || 'No attendance logs recorded today.'}`,
+      });
+    }
+    const recent = logs.slice(0, 5).map((l) => `• ${l.date}: ${l.status} (${l.geofenceStatus || l.mode})`).join('\n');
+    return ok(res, {
+      reply: `Your recent attendance (${logs.length} logs):\n${recent || 'No attendance logs found.'}`,
+    });
+  }
+
+  // 3. Leave / Balance
+  if (q.includes('leave') || q.includes('balance')) {
+    if (isElevated && q.includes('pending')) {
+      const pending = await prisma.leaveRequest.findMany({
+        where: { user: { organizationId: orgId }, status: 'PENDING' },
+        include: { user: { select: { name: true } } },
+        orderBy: { createdAt: 'desc' },
+      });
+      const lines = pending.map((l) => `• ${l.user?.name || 'Employee'}: ${l.leaveType} (${l.totalDays}d)`).join('\n');
+      return ok(res, {
+        reply: `Pending Leave Requests (${pending.length}):\n${lines || 'No pending leave requests.'}`,
+      });
+    }
+    const leaves = await prisma.leaveRequest.findMany({ where: { userId: req.user.id }, orderBy: { createdAt: 'desc' } });
+    const approved = leaves.filter((l) => l.status === 'APPROVED');
+    const used = (t) => approved.filter((l) => String(l.leaveType).toLowerCase().includes(t)).reduce((s, l) => s + (Number(l.totalDays) || 0), 0);
+    return ok(res, {
+      reply: `Your Leave Balance — Annual: ${Math.max(0, 12 - used('annual'))}d, Sick: ${Math.max(0, 6 - used('sick'))}d, Casual: ${Math.max(0, 5 - used('casual'))}d. Total requests: ${leaves.length}.`,
+    });
+  }
+
+  // 4. Tasks / Goals / Policies
+  if (q.includes('task') || q.includes('goal') || q.includes('kpi')) {
+    const [tasks, goals] = await Promise.all([
+      prisma.task.findMany({ where: isElevated ? { assignee: { user: { organizationId: orgId } } } : { assigneeId: req.user.employeeProfile?.id || '' }, take: 5, orderBy: { createdAt: 'desc' } }),
+      prisma.performanceGoal.findMany({ where: isElevated ? { user: { organizationId: orgId } } : { userId: req.user.id }, take: 5, orderBy: { createdAt: 'desc' } }),
+    ]);
+    return ok(res, {
+      reply: `Open Snapshot — Tasks: ${tasks.length}, Goals: ${goals.length}.\n${tasks.map((t) => `• Task: ${t.title} (${t.status})`).join('\n')}${goals.length ? '\n' + goals.map((g) => `• Goal: ${g.title} (${g.progress}%)`).join('\n') : ''}`,
+    });
+  }
+
+  // 5. General live org summary fallback
+  const [userCount, locCount, deptCount, attToday, pendingLeaves] = await Promise.all([
+    prisma.user.count({ where: { organizationId: orgId, isActive: true } }),
+    prisma.location.count({ where: { organizationId: orgId } }),
+    prisma.department.count({ where: { organizationId: orgId } }),
+    prisma.attendanceLog.count({ where: { user: { organizationId: orgId }, date: todayStr } }),
+    prisma.leaveRequest.count({ where: { user: { organizationId: orgId }, status: 'PENDING' } }),
+  ]);
+  return ok(res, {
+    reply: `Live Workspace Summary (${todayStr}):\n• Active Users: ${userCount}\n• Locations: ${locCount}\n• Departments: ${deptCount}\n• Today's Check-ins: ${attToday}\n• Pending Leaves: ${pendingLeaves}\n\nAsk about locations, departments, attendance, leaves, or tasks/goals for details.`,
+  });
+});
