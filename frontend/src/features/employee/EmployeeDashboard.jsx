@@ -25,6 +25,7 @@ import {
 import { cn } from '../../utils/cn';
 import { useEmployee } from '../../hooks/useEmployee';
 import { employeeService } from '../../services/employee.service';
+import API from '../../utils/apiService';
 import { StatCard } from '../../components/common';
 import CenterModal from '../../shared/components/layout/CenterModal';
 import PhoneInput from '../../shared/components/ui/PhoneInput';
@@ -832,14 +833,29 @@ const EmployeeDashboard = () => {
                                Deadline: {task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'No deadline'}
                              </p>
                           </div>
-                          <span className={cn(
-                             "px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest border shadow-sm shrink-0",
-                             task.status === 'Pending' ? "bg-amber-50 dark:bg-amber-950/20 text-amber-600 border-amber-100 dark:border-amber-900/30" :
-                             task.status === 'In_Progress' || task.status === 'In Progress' ? "bg-indigo-50 dark:bg-indigo-950/20 text-indigo-600 border-indigo-100 dark:border-indigo-900/30" :
-                             "bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 border-emerald-100 dark:border-emerald-900/30"
-                          )}>
-                             {(task.status || 'Pending').replace('_', ' ')}
-                          </span>
+                          <select
+                             value={task.status === 'In_Progress' ? 'In Progress' : (task.status || 'Pending')}
+                             onChange={async (e) => {
+                               const nextStatus = e.target.value;
+                               try {
+                                 await API.patch(`/employee/tasks/${task.id}`, { status: nextStatus });
+                                 showToast(`Task marked as ${nextStatus}`, 'success');
+                                 await fetchDashboard();
+                               } catch (err) {
+                                 showToast(err.response?.data?.message || 'Failed to update task', 'error');
+                               }
+                             }}
+                             className={cn(
+                               "px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest border shadow-sm shrink-0 cursor-pointer outline-none",
+                               task.status === 'Pending' ? "bg-amber-50 dark:bg-amber-950/20 text-amber-600 border-amber-100 dark:border-amber-900/30" :
+                               task.status === 'In_Progress' || task.status === 'In Progress' ? "bg-indigo-50 dark:bg-indigo-950/20 text-indigo-600 border-indigo-100 dark:border-indigo-900/30" :
+                               "bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 border-emerald-100 dark:border-emerald-900/30"
+                             )}
+                          >
+                             <option value="Pending">Pending</option>
+                             <option value="In Progress">In Progress</option>
+                             <option value="Completed">Completed</option>
+                          </select>
                        </div>
                     ))
                  )}

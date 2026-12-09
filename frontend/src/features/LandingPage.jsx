@@ -1,1505 +1,460 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import PeopleSiteLogo from '../shared/components/common/PeopleSiteLogo';
-import {
-  Zap,
-  ShieldCheck,
-  Activity,
-  Brain,
-  Users,
-  Briefcase,
-  DollarSign,
-  Calendar,
-  Clock,
-  BarChart3,
-  Target,
-  ChevronRight,
-  Menu,
-  X,
-  Star,
-  ArrowRight,
-  TrendingUp,
-  MessageSquare,
-  Lock,
-  Globe,
-  Bot,
-  PieChart,
-  CheckCircle2,
-  HelpCircle,
-  Mail,
-  Share2,
-  ChevronDown,
-  Search,
-  Heart,
-  Play,
-  MapPin,
-  Phone,
-  UploadCloud,
-  Award,
-  Building,
-  Code,
-  Fingerprint,
-  Sparkles,
-  AlertCircle
-} from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
-import { cn } from '../utils/cn';
-import { useCurrency } from '../hooks/useCurrency';
-import PhoneInput from '../shared/components/ui/PhoneInput';
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { publicAPI } from '../utils/apiService';
 
-import HeroSection from '../components/landing/HeroSection';
-import EnterpriseLogos from '../components/landing/EnterpriseLogos';
-import StatsSection from '../components/landing/StatsSection';
-import FeaturesSection from '../components/landing/FeaturesSection';
-import RoleBasedSection from '../components/landing/RoleBasedSection';
-import AiAutomationSection from '../components/landing/AiAutomationSection';
-import HowItWorksSection from '../components/landing/HowItWorksSection';
-import DashboardPreview from '../components/landing/DashboardPreview';
-import Testimonials from '../components/landing/Testimonials';
-import SecurityCompliance from '../components/landing/SecurityCompliance';
-import Integrations from '../components/landing/Integrations';
-import RoiMetrics from '../components/landing/RoiMetrics';
-import PricingSection from '../components/landing/PricingSection';
-import FaqSection from '../components/landing/FaqSection';
-import CareersSection from '../components/landing/CareersSection';
-import ContactSection from '../components/landing/ContactSection';
+const landingCss = `
+  .gw-landing-page {
+    --navy-blue: #0A3663;
+    --light-blue: #1C6EA4;
+    --orange: #FF7F11;
+    --orange-hover: #E06900;
+    --light-bg: #F4F7FA;
+    --dark-text: #222222;
+    --white: #FFFFFF;
+    font-family: 'Poppins', sans-serif;
+    color: var(--dark-text);
+    line-height: 1.6;
+    background-color: var(--white);
+    min-height: 100vh;
+  }
 
-const LandingPage = () => {
-  const { formatCurrency, getSymbol, getIcon, masterCurrency } = useCurrency();
+  .gw-landing-page * {
+    box-sizing: border-box;
+  }
 
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  .gw-landing-page header {
+    background-color: var(--white);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    position: fixed;
+    width: 100%;
+    top: 0;
+    left: 0;
+    z-index: 1000;
+  }
 
-  // Demo modal states
-  const [isDemoModalOpen, setIsDemoModalOpen] = useState(false);
-  const [demoStep, setDemoStep] = useState(1);
-  const [demoFormData, setDemoFormData] = useState({ name: '', email: '', companySize: '11-50', requirement: 'Location & Geofence Attendance' });
-  const [selectedDate, setSelectedDate] = useState('');
-  const [selectedSlot, setSelectedSlot] = useState('10:00 AM');
-  const [demoSubmitting, setDemoSubmitting] = useState(false);
-  const [demoError, setDemoError] = useState('');
+  .gw-landing-page .navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0.8rem 2rem;
+  }
 
-  // Careers application modal states
-  const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
-  const [applyJobTitle, setApplyJobTitle] = useState('');
-  const [applyJobId, setApplyJobId] = useState('');
-  const [applyStep, setApplyStep] = useState(1);
-  const [applyFormData, setApplyFormData] = useState({ name: '', email: '', phone: '', resumeName: '', portfolioUrl: '', explanation: '' });
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [aiScore, setAiScore] = useState(0);
-  const [aiEvaluationResult, setAiEvaluationResult] = useState(null);
-  const [applySubmitting, setApplySubmitting] = useState(false);
-  const [applyError, setApplyError] = useState('');
+  .gw-landing-page .brand-logo {
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+  }
 
-  // Contact form states
-  const [contactFormData, setContactFormData] = useState({ name: '', email: '', subject: 'General Inquiry', message: '' });
-  const [contactFormStep, setContactFormStep] = useState(1); // 1 = form, 2 = success
-  const [contactFormSubmitting, setContactFormSubmitting] = useState(false);
-  const [contactFormError, setContactFormError] = useState('');
-  const [openFaqIndex, setOpenFaqIndex] = useState(null);
-  const [activeFeature, setActiveFeature] = useState(null);
-const [activeRole, setActiveRole] = useState(null);
+  .gw-landing-page .brand-logo img {
+    height: 120px;
+    width: auto;
+    object-fit: contain;
+  }
 
-  const navigate = useNavigate();
+  .gw-landing-page .nav-links {
+    display: flex;
+    list-style: none;
+    gap: 2rem;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+  }
 
-  // Generate dynamic available dates (next 4 business days)
-  const getAvailableDates = () => {
-    const dates = [];
-    const today = new Date();
-    let currentDate = new Date(today);
-    
-    // Start from tomorrow
-    currentDate.setDate(currentDate.getDate() + 1);
-    
-    while (dates.length < 4) {
-      const dayOfWeek = currentDate.getDay();
-      // Skip weekends (0 = Sunday, 6 = Saturday)
-      if (dayOfWeek !== 0 && dayOfWeek !== 6) {
-        const dayName = currentDate.toLocaleDateString('en-US', { weekday: 'long' });
-        const monthName = currentDate.toLocaleDateString('en-US', { month: 'short' });
-        const dayNum = currentDate.getDate();
-        dates.push(`${dayName}, ${monthName} ${dayNum}`);
-      }
-      currentDate.setDate(currentDate.getDate() + 1);
+  .gw-landing-page .nav-links a {
+    text-decoration: none;
+    color: var(--navy-blue);
+    font-weight: 600;
+    transition: color 0.3s ease;
+  }
+
+  .gw-landing-page .nav-links a:hover {
+    color: var(--orange);
+  }
+
+  .gw-landing-page .btn-nav {
+    background-color: var(--orange);
+    color: var(--white) !important;
+    padding: 0.5rem 1.2rem;
+    border-radius: 5px;
+    transition: background 0.3s ease !important;
+  }
+
+  .gw-landing-page .btn-nav:hover {
+    background-color: var(--orange-hover) !important;
+  }
+
+  .gw-landing-page .btn-login {
+    border: 2px solid var(--navy-blue);
+    color: var(--navy-blue) !important;
+    padding: 0.4rem 1.1rem;
+    border-radius: 5px;
+    transition: background 0.3s ease, color 0.3s ease !important;
+  }
+
+  .gw-landing-page .btn-login:hover {
+    background-color: var(--navy-blue);
+    color: var(--white) !important;
+  }
+
+  .gw-landing-page .hero {
+    background: linear-gradient(135deg, var(--navy-blue) 0%, var(--light-blue) 100%);
+    color: var(--white);
+    padding: 9rem 2rem 5rem;
+  }
+
+  .gw-landing-page .hero-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3rem;
+    flex-wrap: wrap;
+  }
+
+  .gw-landing-page .hero-content {
+    flex: 1;
+    min-width: 320px;
+  }
+
+  .gw-landing-page .hero h1 {
+    font-size: 2.8rem;
+    margin-bottom: 1rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--white);
+  }
+
+  .gw-landing-page .hero p {
+    font-size: 1.2rem;
+    margin-bottom: 2rem;
+    opacity: 0.9;
+  }
+
+  .gw-landing-page .hero-buttons {
+    display: flex;
+    gap: 1rem;
+  }
+
+  .gw-landing-page .hero-logo-display {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-width: 280px;
+  }
+
+  .gw-landing-page .hero-logo-display img {
+    max-width: 100%;
+    height: auto;
+    max-height: 320px;
+    filter: drop-shadow(0px 10px 20px rgba(0, 0, 0, 0.25));
+  }
+
+  .gw-landing-page .btn-primary {
+    display: inline-block;
+    background-color: var(--orange);
+    color: var(--white);
+    padding: 0.8rem 2rem;
+    text-decoration: none;
+    font-weight: 600;
+    border-radius: 5px;
+    transition: background 0.3s;
+  }
+
+  .gw-landing-page .btn-primary:hover {
+    background-color: var(--orange-hover);
+  }
+
+  .gw-landing-page .btn-secondary {
+    display: inline-block;
+    border: 2px solid var(--white);
+    color: var(--white);
+    padding: 0.8rem 2rem;
+    text-decoration: none;
+    font-weight: 600;
+    border-radius: 5px;
+    transition: background 0.3s, color 0.3s;
+  }
+
+  .gw-landing-page .btn-secondary:hover {
+    background-color: var(--white);
+    color: var(--navy-blue);
+  }
+
+  .gw-landing-page .services {
+    padding: 5rem 2rem;
+    background-color: var(--light-bg);
+    text-align: center;
+  }
+
+  .gw-landing-page .section-title {
+    font-size: 2.2rem;
+    color: var(--navy-blue);
+    margin-bottom: 0.5rem;
+    font-weight: 700;
+  }
+
+  .gw-landing-page .section-subtitle {
+    color: #666;
+    margin-bottom: 3rem;
+  }
+
+  .gw-landing-page .services-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 2rem;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .gw-landing-page .service-card {
+    background: var(--white);
+    padding: 2.5rem 1.5rem;
+    border-radius: 8px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    border-top: 4px solid var(--orange);
+    transition: transform 0.3s ease;
+  }
+
+  .gw-landing-page .service-card:hover {
+    transform: translateY(-5px);
+  }
+
+  .gw-landing-page .service-card h3 {
+    color: var(--navy-blue);
+    margin-bottom: 1rem;
+    font-weight: 700;
+  }
+
+  .gw-landing-page .about {
+    padding: 5rem 2rem;
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 3rem;
+    flex-wrap: wrap;
+  }
+
+  .gw-landing-page .about-text {
+    flex: 1;
+    min-width: 300px;
+  }
+
+  .gw-landing-page .about-text h2 {
+    color: var(--navy-blue);
+    font-size: 2.2rem;
+    margin-bottom: 1rem;
+    font-weight: 700;
+  }
+
+  .gw-landing-page .about-text p {
+    margin-bottom: 1.5rem;
+    color: #555;
+  }
+
+  .gw-landing-page .contact {
+    background-color: var(--navy-blue);
+    color: var(--white);
+    padding: 5rem 2rem;
+    text-align: center;
+  }
+
+  .gw-landing-page .contact-form {
+    max-width: 600px;
+    margin: 2rem auto 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .gw-landing-page .contact-form input,
+  .gw-landing-page .contact-form textarea {
+    padding: 0.8rem 1rem;
+    border-radius: 5px;
+    border: none;
+    outline: none;
+    font-size: 1rem;
+    width: 100%;
+    color: var(--dark-text);
+    background-color: var(--white);
+  }
+
+  .gw-landing-page .contact-form button {
+    background-color: var(--orange);
+    color: var(--white);
+    border: none;
+    padding: 1rem;
+    font-weight: 600;
+    font-size: 1rem;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background 0.3s;
+  }
+
+  .gw-landing-page .contact-form button:hover {
+    background-color: var(--orange-hover);
+  }
+
+  .gw-landing-page footer {
+    background-color: #062343;
+    color: #aaa;
+    text-align: center;
+    padding: 1.5rem 1rem;
+    font-size: 0.9rem;
+  }
+
+  @media (max-width: 768px) {
+    .gw-landing-page .navbar {
+      flex-direction: column;
+      gap: 1rem;
     }
-    return dates;
-  };
 
-  const availableDates = getAvailableDates();
-
-  useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 20);
-    window.addEventListener('scroll', handleScroll);
-
-    if (window.location.hash) {
-      const id = window.location.hash.substring(1);
-      setTimeout(() => {
-        const element = document.getElementById(id);
-        if (element) {
-          element.scrollIntoView({ behavior: 'smooth' });
-        }
-      }, 300);
+    .gw-landing-page .nav-links {
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 1rem;
     }
 
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+    .gw-landing-page .hero-container {
+      text-align: center;
+    }
 
-  const fadeIn = {
-    initial: { opacity: 0, y: 20 },
-    whileInView: { opacity: 1, y: 0 },
-    viewport: { once: true },
-    transition: { duration: 0.6 }
-  };
+    .gw-landing-page .hero h1 {
+      font-size: 2.2rem;
+    }
 
-  const stagger = {
-    whileInView: { transition: { staggerChildren: 0.1 } }
+    .gw-landing-page .hero-buttons {
+      justify-content: center;
+      flex-direction: column;
+    }
+  }
+`;
+
+export default function LandingPage() {
+  const [form, setForm] = useState({ name: '', email: '', phone: '', message: '' });
+  const [submitting, setSubmitting] = useState(false);
+  const [statusMsg, setStatusMsg] = useState('');
+
+  const handleContactSubmit = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setStatusMsg('');
+    try {
+      await publicAPI.contactInquiry(form);
+      setStatusMsg('Thank you! Your inquiry has been sent.');
+      setForm({ name: '', email: '', phone: '', message: '' });
+    } catch {
+      setStatusMsg('Could not send message right now. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
-    <div
-      className="min-h-screen text-[#20264A] font-sans selection:bg-[#5145E5]/20 selection:text-[#20264A] scroll-smooth transition-colors duration-300 overflow-x-hidden relative"
-      style={{ background: 'linear-gradient(135deg, #F5F2FF 0%, #F7F5FF 36%, #EFF4FF 70%, #EAF1FF 100%)' }}
-    >
-      {/* 1. NAVBAR */}
-      <nav className={cn(
-        "fixed top-0 inset-x-0 z-[100] transition-all duration-300 border-b",
-        scrolled
-          ? "bg-white/75 backdrop-blur-xl border-white/85 py-3 shadow-[0_10px_32px_-12px_rgba(38,57,200,0.16)]"
-          : "bg-white/50 backdrop-blur-md border-white/70 py-4"
-      )}>
-        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
-          <Link
-            to="/"
-            className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-white/90 backdrop-blur-md border border-white shadow-[0_6px_20px_-6px_rgba(38,57,200,0.16)] shrink-0"
-          >
-            <PeopleSiteLogo
-              size={48}
-              textClassName="text-xl sm:text-2xl text-[#20264A]"
-              accentClassName="text-[#5145E5]"
-            />
-          </Link>
+    <div className="gw-landing-page">
+      <style>{landingCss}</style>
 
-          {/* Desktop Menu */}
-          <div className="hidden lg:flex items-center gap-7">
-            {[
-              { label: 'Home', href: '#home' },
-              { label: 'About Us', href: '#about' },
-              { label: 'Our Services', href: '#services' },
-              { label: 'Why Choose Us', href: '#why-choose-us' },
-              { label: 'Contact', href: '#contact' },
-            ].map((item) => (
-              <a
-                key={item.label}
-                href={item.href}
-                className="text-xs font-bold text-[#47507A] hover:text-[#5145E5] uppercase tracking-wider transition-colors relative py-1 after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-0 after:h-0.5 after:bg-[#5145E5] hover:after:w-full after:transition-all"
-              >
-                {item.label}
-              </a>
-            ))}
-          </div>
+      <header>
+        <nav className="navbar">
+          <a href="#home" className="brand-logo">
+            <img src="/landing/logo.png" alt="GW Manpower Logo" />
+          </a>
+          <ul className="nav-links">
+            <li><a href="#home">Home</a></li>
+            <li><a href="#services">Services</a></li>
+            <li><a href="#about">About Us</a></li>
+            <li><a href="#contact" className="btn-nav">Get Started</a></li>
+            <li><Link to="/login" className="btn-login">Portal Login</Link></li>
+          </ul>
+        </nav>
+      </header>
 
-          <div className="hidden lg:flex items-center gap-3">
-            <button
-              onClick={() => navigate('/login')}
-              className="px-5 py-2.5 bg-[#20264A] text-white hover:bg-[#2B3466] rounded-xl text-sm font-bold shadow-[0_10px_24px_-8px_rgba(32,38,74,0.35)] transition-all active:scale-95 cursor-pointer"
-            >
-              Login
-            </button>
-            <a
-              href="#contact"
-              className="px-6 py-2.5 bg-gradient-to-r from-[#5B4DF0] via-[#5145E5] to-[#2639C8] hover:brightness-110 text-white rounded-xl text-sm font-bold shadow-[0_10px_24px_-6px_rgba(81,69,229,0.42)] transition-all active:scale-95 cursor-pointer"
-            >
-              Hire Workforce
-            </a>
-          </div>
-
-          <div className="flex items-center gap-2 lg:hidden">
-            <button
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-              aria-label="Toggle Menu"
-              className="p-2 text-[#20264A] hover:text-[#5145E5] rounded-lg focus:outline-none cursor-pointer"
-            >
-              {isMenuOpen ? <X size={28} /> : <Menu size={28} />}
-            </button>
-          </div>
-        </div>
-
-        {/* Mobile Menu Overlay */}
-        <AnimatePresence>
-          {isMenuOpen && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="lg:hidden bg-white/90 backdrop-blur-xl border-b border-white/80 overflow-hidden shadow-xl"
-            >
-              <div className="w-full max-w-7xl mx-auto px-6 py-8 flex flex-col gap-5">
-                {[
-                  { label: 'Home', href: '#home' },
-                  { label: 'About Us', href: '#about' },
-                  { label: 'Our Services', href: '#services' },
-                  { label: 'Why Choose Us', href: '#why-choose-us' },
-                  { label: 'Contact', href: '#contact' },
-                ].map((item) => (
-                  <a
-                    key={item.label}
-                    href={item.href}
-                    onClick={() => setIsMenuOpen(false)}
-                    className="text-base font-bold text-[#20264A] hover:text-[#5145E5] transition-colors"
-                  >
-                    {item.label}
-                  </a>
-                ))}
-                <div className="pt-5 border-t border-[#5145E5]/10 flex flex-col gap-3">
-                  <button
-                    onClick={() => { setIsMenuOpen(false); navigate('/login'); }}
-                    className="w-full py-3 bg-[#20264A] text-white rounded-xl text-sm font-bold hover:bg-[#2B3466] transition-all cursor-pointer"
-                  >
-                    Login
-                  </button>
-                  <a
-                    href="#contact"
-                    onClick={() => setIsMenuOpen(false)}
-                    className="w-full py-3 bg-gradient-to-r from-[#5B4DF0] via-[#5145E5] to-[#2639C8] text-white rounded-xl text-sm font-bold shadow-[0_10px_24px_-6px_rgba(81,69,229,0.42)] hover:brightness-110 transition-all cursor-pointer text-center"
-                  >
-                    Hire Workforce
-                  </a>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </nav>
-
-      {/* 2. HERO SECTION */}
-      <HeroSection />
-
-      {/* 3. OUR SERVICES SECTION */}
-      <FeaturesSection />
-
-      {/* 4. WHY CHOOSE GW MANPOWER (ABOUT US & WHY CHOOSE US) */}
-      <section id="about" className="py-20 lg:py-28">
-        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center">
-            <div className="lg:col-span-6 space-y-6">
-              <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#EDE9FF] text-[#5145E5] text-[11px] font-extrabold uppercase tracking-[0.22em]">
-                About Us
-              </span>
-              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#20264A] tracking-tight leading-tight">
-                Why Choose GW Manpower?
-              </h2>
-              <p className="text-base lg:text-lg text-[#47507A] font-normal leading-relaxed">
-                At GW Manpower, we specialize in bridging the gap between talent and growth. With a commitment to efficiency, integrity, and safety, we provide companies with qualified personnel who drive long-term productivity.
-              </p>
-              <p className="text-base lg:text-lg text-[#47507A] font-normal leading-relaxed">
-                Whether you need short-term staffing or permanent workforce integration, our network guarantees dependable talent whenever you need it.
-              </p>
-              <div className="pt-2">
-                <a
-                  href="#contact"
-                  className="inline-flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-[#5B4DF0] via-[#5145E5] to-[#2639C8] hover:brightness-110 text-white rounded-xl font-extrabold text-sm transition-all shadow-[0_14px_30px_-8px_rgba(81,69,229,0.45)] active:scale-[0.98]"
-                >
-                  <span>Partner With Us</span>
-                  <ArrowRight size={18} />
-                </a>
-              </div>
+      <section className="hero" id="home">
+        <div className="hero-container">
+          <div className="hero-content">
+            <h1>Connecting Talent to Opportunity</h1>
+            <p>Empowering workforce growth and providing reliable staffing solutions tailored to your industry needs.</p>
+            <div className="hero-buttons">
+              <a href="#contact" className="btn-primary">Hire Workforce</a>
+              <a href="#services" className="btn-secondary">Explore Services</a>
             </div>
-
-            <div
-              id="why-choose-us"
-              className="lg:col-span-6 p-6 sm:p-8 rounded-3xl text-[#20264A] shadow-[0_24px_60px_-16px_rgba(81,69,229,0.16)] border border-white relative overflow-hidden"
-              style={{ background: 'linear-gradient(135deg, #EEF2FF 0%, #E8EEFF 55%, #EFEAFF 100%)' }}
-            >
-              <div className="absolute -top-20 -right-20 w-56 h-56 rounded-full bg-[#A8C9FF]/40 blur-3xl pointer-events-none" />
-              <div className="flex items-center justify-between mb-5 relative z-10">
-                <span className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#5145E5]">Core Values</span>
-                <span className="px-3 py-1 rounded-full bg-white/80 border border-white text-[11px] font-bold text-[#20264A] shadow-xs">4 Pillars</span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 relative z-10">
-                {[
-                  { icon: Zap, title: 'Efficiency', desc: 'Qualified personnel who drive long-term productivity.', color: 'text-[#5145E5] bg-[#EDE9FF]' },
-                  { icon: ShieldCheck, title: 'Integrity', desc: 'Dependable talent whenever you need it.', color: 'text-emerald-600 bg-emerald-50' },
-                  { icon: CheckCircle2, title: 'Safety', desc: 'Workforce standards built around workplace safety.', color: 'text-[#2639C8] bg-[#E3ECFF]' },
-                  { icon: Users, title: 'Qualified Personnel', desc: 'Short-term staffing or permanent workforce integration.', color: 'text-[#5145E5] bg-[#EDE9FF]' },
-                ].map((pillar) => (
-                  <div
-                    key={pillar.title}
-                    className="p-5 rounded-2xl bg-white/90 backdrop-blur-md border border-white shadow-sm hover:shadow-md hover:-translate-y-1 transition-all space-y-2.5"
-                  >
-                    <div className={`p-2.5 rounded-xl w-fit ${pillar.color}`}>
-                      <pillar.icon size={20} />
-                    </div>
-                    <h3 className="text-base font-extrabold text-[#20264A] tracking-tight">{pillar.title}</h3>
-                    <p className="text-xs font-normal text-[#47507A] leading-relaxed">{pillar.desc}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
+          </div>
+          <div className="hero-logo-display">
+            <img src="/landing/logo.png" alt="GW Manpower Logo Graphic" />
           </div>
         </div>
       </section>
 
-      {/* 5. CONTACT SECTION */}
-      <ContactSection />
+      <section className="services" id="services">
+        <h2 className="section-title">Our Services</h2>
+        <p className="section-subtitle">Delivering high-quality manpower and recruitment solutions</p>
 
-      {/* 6. FOOTER */}
-      <footer
-        className="pt-14 pb-8 text-[#20264A] border-t border-white"
-        style={{ background: 'linear-gradient(135deg, #F0ECFF 0%, #E7EEFF 60%, #E3ECFF 100%)' }}
-      >
-        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-12 mb-10">
-            <div className="lg:col-span-2 space-y-4">
-              <Link
-                to="/"
-                className="inline-flex items-center px-4 py-2 rounded-full bg-white/95 shadow-sm border border-white"
-              >
-                <PeopleSiteLogo
-                  size={48}
-                  textClassName="text-xl sm:text-2xl text-[#20264A]"
-                  accentClassName="text-[#5145E5]"
-                />
-              </Link>
-              <p className="text-xs font-normal text-[#47507A] leading-relaxed max-w-sm">
-                Empowering workforce growth and providing reliable staffing solutions tailored to your industry needs.
-              </p>
-            </div>
-
-            <div>
-              <h5 className="text-[11px] font-extrabold uppercase tracking-widest text-[#5145E5] mb-4">Navigation</h5>
-              <ul className="space-y-2.5">
-                {[
-                  { label: 'Home', href: '#home' },
-                  { label: 'About Us', href: '#about' },
-                  { label: 'Our Services', href: '#services' },
-                  { label: 'Why Choose Us', href: '#why-choose-us' },
-                  { label: 'Contact', href: '#contact' },
-                ].map((link) => (
-                  <li key={link.label}>
-                    <a
-                      href={link.href}
-                      className="text-xs font-medium text-[#47507A] hover:text-[#5145E5] transition-colors"
-                    >
-                      {link.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div>
-              <h5 className="text-[11px] font-extrabold uppercase tracking-widest text-[#5145E5] mb-4">Our Services</h5>
-              <ul className="space-y-2.5">
-                <li>
-                  <a href="#services" className="text-xs font-medium text-[#47507A] hover:text-[#5145E5] transition-colors">
-                    Technical &amp; Skilled Staffing
-                  </a>
-                </li>
-                <li>
-                  <a href="#services" className="text-xs font-medium text-[#47507A] hover:text-[#5145E5] transition-colors">
-                    Industrial Workforce
-                  </a>
-                </li>
-              </ul>
-            </div>
+        <div className="services-grid">
+          <div className="service-card">
+            <h3>Technical &amp; Skilled Staffing</h3>
+            <p>Connecting skilled technicians, engineers, and specialists to power your technical projects.</p>
           </div>
-
-          <div className="pt-6 border-t border-white/80 flex flex-col md:flex-row items-center justify-between gap-4">
-            <p className="text-xs font-semibold text-[#5C648D] tracking-wide">
-              © 2026 GW Manpower and Recruitment Agency Inc. All rights reserved.
-            </p>
+          <div className="service-card">
+            <h3>Industrial Workforce</h3>
+            <p>Providing reliable labor for manufacturing, logistics, maintenance, construction, and plant operations.</p>
           </div>
         </div>
+      </section>
+
+      <section className="about" id="about">
+        <div className="about-text">
+          <h2>Why Choose GW Manpower?</h2>
+          <p>At GW Manpower, we specialize in bridging the gap between talent and growth. With a commitment to efficiency, integrity, and safety, we provide companies with qualified personnel who drive long-term productivity.</p>
+          <p>Whether you need short-term staffing or permanent workforce integration, our network guarantees dependable talent whenever you need it.</p>
+          <a href="#contact" className="btn-primary">Partner With Us</a>
+        </div>
+      </section>
+
+      <section className="contact" id="contact">
+        <h2 className="section-title" style={{ color: '#fff' }}>Get In Touch</h2>
+        <p>Ready to build your team or find your next opportunity? Send us a message.</p>
+        <form className="contact-form" onSubmit={handleContactSubmit}>
+          <input
+            type="text"
+            placeholder="Your Name"
+            required
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+          />
+          <input
+            type="email"
+            placeholder="Your Email"
+            required
+            value={form.email}
+            onChange={(e) => setForm({ ...form, email: e.target.value })}
+          />
+          <input
+            type="text"
+            placeholder="Phone Number (Optional)"
+            value={form.phone}
+            onChange={(e) => setForm({ ...form, phone: e.target.value })}
+          />
+          <textarea
+            rows={4}
+            placeholder="Tell us about your manpower requirements..."
+            required
+            value={form.message}
+            onChange={(e) => setForm({ ...form, message: e.target.value })}
+          />
+          <button type="submit" disabled={submitting}>
+            {submitting ? 'Sending...' : 'Send Message'}
+          </button>
+          {statusMsg && <p style={{ marginTop: '0.5rem', color: '#FFD8A8', fontWeight: 600 }}>{statusMsg}</p>}
+        </form>
+      </section>
+
+      <footer>
+        <p>&copy; 2026 GW Manpower and Recruitment Agency Inc. All rights reserved.</p>
       </footer>
-
-      {/* Book A Demo Modal */}
-      <AnimatePresence>
-        {isDemoModalOpen && (
-          <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setIsDemoModalOpen(false)}
-              className="fixed inset-0 bg-slate-900/60 backdrop-blur-md"
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-xl bg-white dark:bg-slate-900 rounded-[2.5rem] p-8 sm:p-10 shadow-2xl border border-slate-100 dark:border-slate-800 z-10 max-h-[90vh] overflow-y-auto"
-            >
-              {/* Close Button */}
-              <button
-                onClick={() => setIsDemoModalOpen(false)}
-                className="absolute top-6 right-6 p-2 text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
-              >
-                <X size={20} />
-              </button>
-
-              {demoStep === 1 && (
-                <div className="space-y-8">
-                  <div>
-                    <span className="text-[10px] font-bold text-primary-600 font-bold mb-2 block">Step 1 of 2</span>
-                    <h3 className="text-3xl font-black text-slate-900 dark:text-white tracking-tighter leading-none">
-                      Tell us about your team
-                    </h3>
-                    <p className="text-sm font-medium text-slate-400 mt-2">
-                      Help us customize the product tour for your organization.
-                    </p>
-                  </div>
-
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      setDemoStep(2);
-                    }}>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <label className="text-[10px] font-bold text-slate-400 font-bold ml-1 form-label">Full Name</label>
-                        <input
-                          type="text"
-                          required
-                          value={demoFormData.name}
-                          onChange={(e) => setDemoFormData({ ...demoFormData, name: e.target.value })}
-                          placeholder="Alex Rivera"
-                          className="w-full px-4 py-3.5 rounded-xl bg-slate-50 border border-slate-200 font-medium text-slate-950 outline-none focus:ring-2 focus:ring-primary-500 transition-all"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1 form-label">Work Email</label>
-                        <input
-                          type="email"
-                          required
-                          value={demoFormData.email}
-                          onChange={(e) => setDemoFormData({ ...demoFormData, email: e.target.value })}
-                          placeholder="alex@company.com"
-                          className="w-full px-4 py-3.5 rounded-xl bg-slate-50 border border-slate-200 font-medium text-slate-950 outline-none focus:ring-2 focus:ring-primary-500 transition-all"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1 form-label">Company Size</label>
-                        <select
-                          value={demoFormData.companySize}
-                          onChange={(e) => setDemoFormData({ ...demoFormData, companySize: e.target.value })}
-                          className="w-full px-4 py-3.5 rounded-xl bg-slate-50 border border-slate-200 font-medium text-slate-950 outline-none focus:ring-2 focus:ring-primary-500 transition-all"
-                        >
-                          <option value="1-10">1 - 10 Employees</option>
-                          <option value="11-50">11 - 50 Employees</option>
-                          <option value="51-200">51 - 200 Employees</option>
-                          <option value="200+">200+ Employees</option>
-                        </select>
-                      </div>
-                      <div className="space-y-2">
-                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1 form-label">Primary Interest</label>
-                        <select
-                          value={demoFormData.requirement}
-                          onChange={(e) => setDemoFormData({ ...demoFormData, requirement: e.target.value })}
-                          className="w-full px-4 py-3.5 rounded-xl bg-slate-50 border border-slate-200 font-medium text-slate-950 outline-none focus:ring-2 focus:ring-primary-500 transition-all"
-                        >
-                          <option value="Location & Geofence Attendance">Location &amp; Geofence Attendance</option>
-                          <option value="Employee Docs & Custom Fields">Employee Docs &amp; Custom Fields</option>
-                          <option value="Workforce & Shift Operations">Workforce &amp; Shift Operations</option>
-                          <option value="Enterprise Compliance">Compliance &amp; Policy Mgmt</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    <button
-                      type="submit"
-                      className="w-full py-4 bg-primary-600 hover:bg-primary-700 text-white font-bold text-sm rounded-xl shadow-lg shadow-primary-500/25 flex items-center justify-center gap-3 mt-6 transition-all cursor-pointer"
-                    >
-                      Choose Date & Time <ArrowRight size={16} />
-                    </button>
-                  </form>
-                </div>
-              )}
-
-              {demoStep === 2 && (
-                <div className="space-y-8">
-                  <div>
-                    <span className="text-[10px] font-bold text-primary-600 font-bold mb-2 block">Step 2 of 2</span>
-                    <h3 className="text-3xl font-black text-slate-900 dark:text-white tracking-tighter leading-none">
-                      Schedule a Live Tour
-                    </h3>
-                    <p className="text-sm font-medium text-slate-400 mt-2">
-                      Select a date and time slot for a personalized session with our product strategy team.
-                    </p>
-                  </div>
-
-                  <div className="space-y-6">
-                    {/* Date Cards */}
-                    <div className="space-y-2">
-                      <label className="text-[10px] font-bold text-slate-400 font-bold ml-1 form-label">Available Dates</label>
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                        {availableDates.map((dateOption) => {
-                          const isSelected = selectedDate === dateOption;
-                          const [dayName, monthAndNum] = dateOption.split(', ');
-                          return (
-                            <button
-                              key={dateOption}
-                              type="button"
-                              onClick={() => setSelectedDate(dateOption)}
-                              className={cn(
-                                "p-4 rounded-2xl border text-center transition-all duration-300 flex flex-col items-center justify-center cursor-pointer",
-                                isSelected
-                                  ? "bg-primary-600 border-primary-600 text-white shadow-xl shadow-primary-200"
-                                  : "bg-slate-50 border-slate-100 hover:bg-slate-100 text-slate-600"
-                              )}
-                            >
-                              <span className={cn("text-[9px] font-black uppercase tracking-widest", isSelected ? "text-primary-200" : "text-slate-400")}>
-                                {dayName}
-                              </span>
-                              <span className="text-base font-bold tracking-tight mt-1">
-                                {monthAndNum}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* Time Slots */}
-                    <div className="space-y-2">
-                      <label className="text-[10px] font-bold text-slate-400 font-bold ml-1 form-label">Select Time Slot</label>
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                        {[
-                          '09:30 AM',
-                          '11:00 AM',
-                          '01:30 PM',
-                          '03:00 PM'
-                        ].map((slot) => {
-                          const isSelected = selectedSlot === slot;
-                          return (
-                            <button
-                              key={slot}
-                              type="button"
-                              onClick={() => setSelectedSlot(slot)}
-                              className={cn(
-                                "py-3.5 rounded-xl border text-center text-xs font-bold transition-all duration-250 cursor-pointer",
-                                isSelected
-                                  ? "bg-primary-600 border-primary-600 text-white shadow-xl shadow-primary-200"
-                                  : "bg-slate-50 border-slate-100 hover:bg-slate-100 text-slate-600"
-                              )}
-                            >
-                              {slot}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {demoError && (
-                      <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs font-bold text-rose-600">
-                        {demoError}
-                      </div>
-                    )}
-
-                    {/* Submit Confirmation */}
-                    <div className="pt-4 flex gap-4">
-                      <button
-                        onClick={() => setDemoStep(1)}
-                        className="flex-1 py-4 border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs rounded-xl transition-all cursor-pointer"
-                      >
-                        Back
-                      </button>
-                      <button
-                        onClick={async () => {
-                          setDemoSubmitting(true);
-                          setDemoError('');
-                          try {
-                            await publicAPI.bookDemo({
-                              ...demoFormData,
-                              selectedDate,
-                              selectedSlot
-                            });
-                            setDemoStep(3);
-                          } catch (err) {
-                            setDemoError(err.response?.data?.error?.message || 'Failed to book demo. Please try again.');
-                          } finally {
-                            setDemoSubmitting(false);
-                          }
-                        }}
-                        disabled={demoSubmitting}
-                        className="flex-1 py-4 bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs rounded-xl transition-all shadow-lg shadow-primary-500/25 cursor-pointer disabled:opacity-50"
-                      >
-                        {demoSubmitting ? 'Booking...' : 'Confirm Booking'}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {demoStep === 3 && (
-                <div className="text-center space-y-10 py-6">
-                  <div className="w-24 h-24 bg-emerald-50 rounded-[2.5rem] flex items-center justify-center mx-auto text-emerald-600 shadow-inner">
-                    <CheckCircle2 size={48}/>
-                  </div>
-                  <div className="space-y-4">
-                    <span className="text-[10px] font-bold text-emerald-600 font-bold block">Demo Staged & Booked</span>
-                    <h3 className="text-4xl font-black text-slate-900 tracking-tighter leading-none dark:text-white">
-                      See you soon, {demoFormData.name}!
-                    </h3>
-                    <p className="text-sm font-medium text-slate-500 max-w-md mx-auto leading-relaxed mt-2">
-                      Your live demonstration of the <strong>{demoFormData.requirement}</strong> module has been scheduled for:
-                    </p>
-                    <div className="p-6 bg-slate-50 border border-slate-100 rounded-3xl max-w-sm mx-auto space-y-2 text-slate-800 mt-4">
-                      <div className="flex items-center gap-3 justify-center text-xs font-bold">
-                        <Calendar size={16}/>
-                        <span>{selectedDate}</span>
-                      </div>
-                      <div className="flex items-center gap-3 justify-center text-xs font-bold">
-                        <Clock size={16}/>
-                        <span>{selectedSlot} (PST Timezone)</span>
-                      </div>
-                    </div>
-                    <p className="text-xs text-slate-450 leading-normal max-w-xs mx-auto pt-4">
-                      A calendar invite and dynamic meet room link (`meet.google.com/hcm-ai-demo`) has been dispatched to your email: <strong>{demoFormData.email}</strong>.
-                    </p>
-                  </div>
-
-                  <button
-                    onClick={() => setIsDemoModalOpen(false)}
-                    className="px-8 py-3.5 bg-slate-900 hover:bg-black text-white font-bold text-xs rounded-xl transition-all cursor-pointer"
-                  >
-                    Done
-                  </button>
-                </div>
-              )}
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* Careers Apply Modal */}
-      <AnimatePresence>
-        {isApplyModalOpen && (
-          <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setIsApplyModalOpen(false)}
-              className="fixed inset-0 bg-slate-900/60 backdrop-blur-md"
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-xl bg-white dark:bg-slate-900 rounded-[2.5rem] p-8 sm:p-10 shadow-2xl border border-slate-100 dark:border-slate-800 z-10 max-h-[90vh] overflow-y-auto"
-            >
-              {/* Close Button */}
-              <button
-                onClick={() => setIsApplyModalOpen(false)}
-                className="absolute top-6 right-6 p-2 text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
-              >
-                <X size={20} />
-              </button>
-
-              {applyStep === 1 && (
-                <div className="space-y-8">
-                  <div>
-                    <span className="text-[10px] font-bold text-primary-600 font-bold mb-2 block">Step 1 of 2</span>
-                    <h3 className="text-3xl font-black text-slate-900 dark:text-white tracking-tighter leading-none">
-                      Apply for {applyJobTitle}
-                    </h3>
-                    <p className="text-sm font-medium text-slate-400 mt-2">
-                      Please enter your contact details to begin the application.
-                    </p>
-                  </div>
-
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      setApplyStep(2);
-                    }}>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <label className="text-[10px] font-bold text-slate-400 font-bold ml-1 form-label">Full Name</label>
-                        <input
-                          type="text"
-                          required
-                          value={applyFormData.name}
-                          onChange={(e) => setApplyFormData({ ...applyFormData, name: e.target.value })}
-                          placeholder="Alex Rivera"
-                          className="w-full px-4 py-3.5 rounded-xl bg-slate-50 border border-slate-200 font-medium text-slate-950 outline-none focus:ring-2 focus:ring-primary-500 transition-all"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1 form-label">Email Address</label>
-                        <input
-                          type="email"
-                          required
-                          value={applyFormData.email}
-                          onChange={(e) => setApplyFormData({ ...applyFormData, email: e.target.value })}
-                          placeholder="alex@company.com"
-                          className="w-full px-4 py-3.5 rounded-xl bg-slate-50 border border-slate-200 font-medium text-slate-950 outline-none focus:ring-2 focus:ring-primary-500 transition-all"
-                        />
-                      </div>
-                      <div className="space-y-2 md:col-span-2">
-                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1 form-label">Phone Number</label>
-                        <PhoneInput
-                          required
-                          value={applyFormData.phone}
-                          onChange={(e) => setApplyFormData({ ...applyFormData, phone: e.target.value })}
-                        />
-                      </div>
-                    </div>
-
-                    <button
-                      type="submit"
-                      className="w-full py-4 bg-primary-600 hover:bg-primary-700 text-white font-bold text-sm rounded-xl shadow-lg shadow-primary-500/25 flex items-center justify-center gap-3 mt-6 transition-all cursor-pointer"
-                    >
-                      Next: Experience details <ArrowRight size={16} />
-                    </button>
-                  </form>
-                </div>
-              )}
-
-              {applyStep === 2 && !isAnalyzing && (
-                <div className="space-y-8">
-                  <div>
-                    <span className="text-[10px] font-bold text-primary-600 font-bold mb-2 block">Step 2 of 2</span>
-                    <h3 className="text-3xl font-black text-slate-900 dark:text-white tracking-tighter leading-none">
-                      Tell us about your background
-                    </h3>
-                    <p className="text-sm font-medium text-slate-400 mt-2">
-                      Upload your resume and links for AI-driven candidate ranking evaluation.
-                    </p>
-                  </div>
-                  <form
-                    onSubmit={async (e) => {
-                      e.preventDefault();
-                      setIsAnalyzing(true);
-                      setApplyError('');
-                      try {
-                        const response = await publicAPI.submitCareerApplication({
-                          jobId: applyJobId,
-                          jobTitle: applyJobTitle,
-                          ...applyFormData
-                        });
-                        
-                        setIsAnalyzing(false);
-                        const appData = response?.data?.data || response?.data || {};
-                        const parsedScore = typeof appData.aiScore === 'number' ? appData.aiScore : 0;
-                        setAiScore(parsedScore);
-                        setAiEvaluationResult(appData);
-                        setApplyStep(3);
-                      } catch (err) {
-                        setIsAnalyzing(false);
-                        const errMsg = err.response?.data?.error?.message || 'Failed to submit application. Please try again.';
-                        setApplyError(errMsg);
-                        if (err.response?.data?.error?.code === 'INVALID_RESUME') {
-                          // Reset uploaded file state so the candidate is prompted to upload a real CV/resume
-                          setApplyFormData(prev => ({ ...prev, resumeName: '', resumeData: '' }));
-                        }
-                      }
-                    }}>
-                    <div className="space-y-2">
-                      <label className="text-[10px] font-bold text-slate-400 font-bold ml-1 form-label">Resume Upload</label>
-                      <div className="border-2 border-dashed border-slate-200 hover:border-primary-500 rounded-3xl p-6 text-center cursor-pointer transition-all bg-slate-50 flex flex-col items-center justify-center gap-2 group relative">
-                        <input 
-                          type="file" 
-                          accept=".pdf,.doc,.docx,.txt"
-                          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                          onChange={(e) => {
-                            if (e.target.files && e.target.files.length > 0) {
-                              const file = e.target.files[0];
-                              const reader = new FileReader();
-                              reader.onload = (event) => {
-                                setApplyFormData({ 
-                                  ...applyFormData, 
-                                  resumeName: file.name,
-                                  resumeData: event.target.result
-                                });
-                                setApplyError('');
-                              };
-                              reader.readAsDataURL(file);
-                            }
-                          }}
-                        />
-                        <UploadCloud size={32} className="text-slate-400 group-hover:text-primary-600 transition-colors" />
-                        {applyFormData.resumeName ? (
-                          <div className="text-sm font-bold text-emerald-600 flex items-center gap-1.5 z-10">
-                            <CheckCircle2 size={16} />
-                            <span>{applyFormData.resumeName} uploaded successfully</span>
-                          </div>
-                        ) : (
-                          <div className="z-10 flex flex-col items-center gap-1">
-                            <span className="text-xs font-bold text-slate-800">Click to upload your resume (PDF, DOCX, TXT)</span>
-                            <span className="text-[9px] text-slate-400 uppercase font-black tracking-widest">Max file size 10MB</span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1 form-label">Portfolio / LinkedIn Profile URL</label>
-                      <input
-                        type="url"
-                        value={applyFormData.portfolioUrl}
-                        onChange={(e) => setApplyFormData({ ...applyFormData, portfolioUrl: e.target.value })}
-                        placeholder="https://linkedin.com/in/alexrivera"
-                        className="w-full px-4 py-3.5 rounded-xl bg-slate-50 border border-slate-200 font-medium text-slate-950 outline-none focus:ring-2 focus:ring-primary-500 transition-all"
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1 form-label">Why do you want to join AI HCM?</label>
-                      <textarea
-                        required
-                        rows={3}
-                        value={applyFormData.explanation}
-                        onChange={(e) => setApplyFormData({ ...applyFormData, explanation: e.target.value })}
-                        placeholder="Share a brief explanation of your qualifications and interest..."
-                        className="w-full px-4 py-3.5 rounded-xl bg-slate-50 border border-slate-200 font-medium text-slate-950 p-4 resize-none outline-none focus:ring-2 focus:ring-primary-500 transition-all"
-                      />
-                    </div>
-
-                    {applyError && (
-                      <div className="p-4 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 rounded-2xl text-xs font-bold text-rose-600 dark:text-rose-400 flex items-start gap-3">
-                        <AlertCircle size={18}/>
-                        <div>
-                          <p className="font-extrabold text-rose-700 dark:text-rose-300">Document Verification Notice</p>
-                          <p className="mt-0.5 text-slate-600 dark:text-slate-300 font-medium leading-relaxed">{applyError}</p>
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="pt-4 flex gap-4">
-                      <button
-                        type="button"
-                        onClick={() => setApplyStep(1)}
-                        className="flex-1 py-4 border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs rounded-xl transition-all cursor-pointer"
-                      >
-                        Back
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={!applyFormData.resumeName}
-                        className="flex-1 py-4 bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs rounded-xl transition-all shadow-lg shadow-primary-500/25 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        Submit Application
-                      </button>
-                    </div>
-                  </form>
-                </div>
-              )}
-
-              {applyStep === 2 && isAnalyzing && (
-                <div className="text-center space-y-8 py-12">
-                  <div className="w-20 h-20 bg-primary-50 dark:bg-primary-950/40 rounded-3xl flex items-center justify-center mx-auto text-primary-600 dark:text-primary-400 shadow-xl border border-primary-100 dark:border-primary-900/30">
-                    <Sparkles size={36}/>
-                  </div>
-                  <div className="space-y-3">
-                    <span className="text-[10px] font-bold text-primary-600 dark:text-primary-400 font-bold uppercase tracking-widest block">Processing Submission</span>
-                    <h3 className="text-2xl font-black text-slate-900 tracking-tight leading-none dark:text-white">
-                      Submitting Your Application...
-                    </h3>
-                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400 max-w-sm mx-auto leading-relaxed pt-1">
-                      Securely uploading your resume and registering your candidate profile with our hiring team...
-                    </p>
-                  </div>
-                  <div className="w-full max-w-xs mx-auto h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden relative">
-                    <motion.div
-                      initial={{ width: 0 }}
-                      animate={{ width: "100%" }}
-                      transition={{ duration: 2.2, ease: "easeInOut" }}
-                      className="h-full bg-primary-600 rounded-full"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {applyStep === 3 && (
-                <div className="text-center space-y-6 py-4">
-                  <div className="w-20 h-20 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 rounded-full flex items-center justify-center mx-auto shadow-xl shadow-emerald-500/10 border border-emerald-100 dark:border-emerald-900/30">
-                    <CheckCircle2 size={42}/>
-                  </div>
-                  
-                  <div className="space-y-3">
-                    <span className="text-[10px] font-extrabold uppercase tracking-[0.25em] text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-3.5 py-1 rounded-full border border-emerald-200/60 dark:border-emerald-800 inline-block">
-                      Application Submitted
-                    </span>
-                    <h3 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-snug dark:text-white">
-                      Thank You for Applying, {applyFormData.name || 'Candidate'}!
-                    </h3>
-                    <p className="text-sm font-medium text-slate-600 dark:text-slate-300 max-w-md mx-auto leading-relaxed">
-                      Your application for the <strong>{applyJobTitle}</strong> position has been successfully received.
-                    </p>
-                  </div>
-
-                  <div className="bg-slate-50 dark:bg-slate-800/40 p-5 rounded-2xl border border-slate-100 dark:border-slate-800 max-w-md mx-auto text-left space-y-2.5">
-                    <p className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
-                      <Sparkles size={14}/>
-                      <span>Application Status & Next Steps</span>
-                    </p>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
-                      Your resume and profile details have been logged in our recruitment system for <strong className="text-slate-900 dark:text-white">{applyFormData.email}</strong>.
-                    </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                      Our talent acquisition team will review your qualifications. If your background aligns with the role, an HR partner will reach out to you directly to arrange an introductory interview.
-                    </p>
-                  </div>
-
-                  <p className="text-xs text-slate-400 dark:text-slate-500 font-medium italic">
-                    We appreciate your interest in our team and wish you the very best!
-                  </p>
-
-                  <div className="pt-2">
-                    <button
-                      onClick={() => {
-                        setIsApplyModalOpen(false);
-                        setApplyStep(1);
-                        setApplyFormData({ name: '', email: '', phone: '', resumeName: '', portfolioUrl: '', explanation: '' });
-                        setAiScore(0);
-                        setAiEvaluationResult(null);
-                        setApplyError('');
-                      }}
-                      className="px-8 py-3.5 bg-slate-900 hover:bg-black text-white font-bold text-xs rounded-xl transition-all cursor-pointer"
-                    >
-                      Done
-                    </button>
-                  </div>
-                </div>
-              )}
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* Dynamic Feature Details Modal */}
-      <AnimatePresence>
-        {activeFeature && (
-          <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setActiveFeature(null)}
-              className="fixed inset-0 bg-slate-900/60 backdrop-blur-md"
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-[2.5rem] p-8 sm:p-10 shadow-2xl border border-slate-100 dark:border-slate-800 z-10 max-h-[90vh] flex flex-col"
-            >
-              {/* Close Button */}
-              <button
-                onClick={() => setActiveFeature(null)}
-                className="absolute top-6 right-6 p-2 text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
-              >
-                <X size={20} />
-              </button>
-
-              <div className="flex items-center gap-4 mb-6">
-                <div className="p-3.5 bg-primary-50 text-primary-600 dark:bg-primary-950/50 dark:text-primary-400 rounded-2xl w-fit">
-                  {React.createElement(activeFeature.icon, { size: 28 })}
-                </div>
-                <div>
-                  <span className="text-[10px] font-bold text-primary-600 font-bold block">Interactive Feature Demo</span>
-                  <h3 className="text-3xl font-black text-slate-900 dark:text-white tracking-tighter leading-none mt-1">
-                    {activeFeature.title}
-                  </h3>
-                </div>
-              </div>
-
-              {/* Scrollable Modal Content */}
-              <div className="overflow-y-auto pr-1 flex-1 space-y-6">
-                <p className="text-sm font-medium text-slate-500 leading-relaxed dark:text-slate-400">
-                  {activeFeature.desc} Try the live browser-simulated feature block below to see how our intelligent interface handles real-time workforce actions.
-                </p>
-
-                {/* Feature Simulator Component Container */}
-                <div className="p-6 bg-slate-50 dark:bg-slate-950 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-inner">
-                  <FeatureSimulator featureType={activeFeature.title} />
-                </div>
-
-                <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
-                  <p className="text-xs text-slate-400 font-medium font-sans">
-                    This sandbox runs locally inside your browser session.
-                  </p>
-                  <div className="flex items-center gap-3 w-full sm:w-auto">
-                    <button
-                      onClick={() => setActiveFeature(null)}
-                      className="px-5 py-2.5 border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs rounded-xl transition-all cursor-pointer"
-                    >
-                      Close Demo
-                    </button>
-                    <button
-                      onClick={() => {
-                        setActiveFeature(null);
-                        setIsDemoModalOpen(true);
-                        setDemoStep(1);
-                      }}
-                      className="px-5 py-2.5 bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs rounded-xl transition-all shadow-lg shadow-primary-500/25 cursor-pointer"
-                    >
-                      Book Full Custom Demo
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
     </div>
   );
-};
-
-const FeatureSimulator = ({ featureType }) => {
-  const { getSymbol } = useCurrency();
-
-  // States for Recruitment
-  const [recruitmentSearch, setRecruitmentSearch] = useState('');
-  const [candidates, setCandidates] = useState([
-    { name: "Alice Cooper", role: "Frontend Developer", skills: ["React", "Tailwind", "JavaScript", "HTML"], score: 95 },
-    { name: "John Wick", role: "Security Architect", skills: ["Go", "Rust", "Security", "Python"], score: 88 },
-    { name: "Sophia Martinez", role: "Backend Engineer", skills: ["Python", "Django", "SQL", "Docker"], score: 92 },
-    { name: "Marcus Lee", role: "UI/UX Designer", skills: ["Figma", "UI/UX", "Product", "HTML"], score: 78 }
-  ]);
-
-  // States for Onboarding
-  const [onboardingTasks, setOnboardingTasks] = useState([
-    { id: 1, text: "Sign offer letter & compliance agreement", completed: true },
-    { id: 2, text: "Submit background checks & identification docs", completed: false },
-    { id: 3, text: "Configure email, Slack & core system login details", completed: false },
-    { id: 4, text: "Schedule technical walkthrough & welcome call", completed: false }
-  ]);
-
-  // States for Attendance
-  const [attendanceLogs, setAttendanceLogs] = useState([
-    { time: "09:02 AM", event: "Standard Check-in Auto-Logged" }
-  ]);
-  const [isClockedIn, setIsClockedIn] = useState(false);
-
-  // States for Payroll
-  const [baseSalary, setBaseSalary] = useState("8500");
-  const [isPaid, setIsPaid] = useState(false);
-
-  // States for Performance
-  const [perfSales, setPerfSales] = useState(85);
-  const [perfCode, setPerfCode] = useState(90);
-  const [perfCS, setPerfCS] = useState(80);
-
-  // States for Benefits
-  const [activeTier, setActiveTier] = useState("gold");
-
-  // States for Compliance
-  const [complianceFilter, setComplianceFilter] = useState("ALL");
-  const complianceLogs = [
-    { time: "10:14:02 AM", level: "info", text: "Security audit snap verified", category: "SECURITY" },
-    { time: "09:30:15 AM", level: "success", text: "Global policy v2.4 signed by Super Admin", category: "POLICY" },
-    { time: "Yesterday", level: "warning", text: "Unusual check-in location flagged & auto-resolved", category: "SECURITY" },
-    { time: "Yesterday", level: "info", text: "Quarterly payroll sheet compiled & verified", category: "HR" }
-  ];
-
-  // States for Reports
-  const [reportsTab, setReportsTab] = useState("recruitment");
-
-  // RENDER SIMULATOR BLOCKS
-  switch (featureType) {
-    case 'AI Recruitment':
-      const filtered = candidates.map(cand => {
-        if (!recruitmentSearch) return cand;
-        const matches = cand.skills.filter(s => s.toLowerCase().includes(recruitmentSearch.toLowerCase())).length;
-        const multiplier = cand.skills.length > 0 ? (matches / cand.skills.length) : 0;
-        const newScore = Math.round(cand.score * (0.6 + 0.4 * multiplier));
-        return { ...cand, score: Math.min(100, Math.max(0, newScore)) };
-      }).sort((a, b) => b.score - a.score);
-
-      return (
-        <div className="space-y-4">
-          <div className="flex gap-2">
-            <input
-              type="text"
-              placeholder="Search skills (e.g. Python, React, Figma)..."
-              value={recruitmentSearch}
-              onChange={(e) => setRecruitmentSearch(e.target.value)}
-              className="flex-1 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-primary-500"
-            />
-            {recruitmentSearch && (
-              <button
-                onClick={() => setRecruitmentSearch('')}
-                className="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold rounded-xl transition-all cursor-pointer"
-              >
-                Clear
-              </button>
-            )}
-          </div>
-          <div className="space-y-3">
-            {filtered.map((cand, idx) => (
-              <div key={idx} className="p-3.5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-center justify-between shadow-xs">
-                <div>
-                  <p className="text-xs font-bold text-slate-900 dark:text-white">{cand.name}</p>
-                  <p className="text-[10px] text-slate-400">{cand.role}</p>
-                  <div className="flex flex-wrap gap-1 mt-1.5">
-                    {cand.skills.map((s, si) => (
-                      <span
-                        key={si}
-                        className={`px-2 py-0.5 rounded-md text-[9px] font-bold ${
-                          recruitmentSearch && s.toLowerCase().includes(recruitmentSearch.toLowerCase())
-                            ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/50'
-                            : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
-                        }`}
-                      >
-                        {s}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                <div className="text-right shrink-0">
-                  <span className={`px-2 py-1 rounded-lg text-xs font-black ${cand.score > 85 ? 'bg-primary-50 text-primary-600 dark:bg-primary-950/40 dark:text-primary-400' : 'bg-slate-50 text-slate-600 dark:bg-slate-800 dark:text-slate-400'}`}>
-                    {cand.score}% Fit
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      );
-
-    case 'Smart Onboarding':
-      const completedCount = onboardingTasks.filter(t => t.completed).length;
-      const pct = Math.round((completedCount / onboardingTasks.length) * 100);
-
-      const toggleTask = (id) => {
-        setOnboardingTasks(onboardingTasks.map(t => t.id === id ? { ...t, completed: !t.completed } : t));
-      };
-
-      return (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-300">Onboarding Progress (Sophia Martinez)</span>
-            <span className="text-xs font-bold text-primary-600">{pct}% Complete</span>
-          </div>
-          <div className="h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
-            <div className="h-full bg-primary-600 transition-all duration-300" style={{ width: `${pct}%` }}></div>
-          </div>
-          <div className="space-y-2 mt-4">
-            {onboardingTasks.map(task => (
-              <label key={task.id} className="flex items-center gap-3 p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-all">
-                <input
-                  type="checkbox"
-                  checked={task.completed}
-                  onChange={() => toggleTask(task.id)}
-                  className="rounded border-slate-300 text-primary-600 focus:ring-primary-500"
-                />
-                <span className={`text-xs font-bold ${task.completed ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-700 dark:text-slate-200'}`}>{task.text}</span>
-              </label>
-            ))}
-          </div>
-        </div>
-      );
-
-    case 'Attendance Tracking':
-      const handleClock = () => {
-        const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        if (!isClockedIn) {
-          setAttendanceLogs([{ time: timeStr, event: "Checked-in from HQ geo-fence (Verified GPS)" }, ...attendanceLogs]);
-        } else {
-          setAttendanceLogs([{ time: timeStr, event: "Checked-out & signed system timesheet" }, ...attendanceLogs]);
-        }
-        setIsClockedIn(!isClockedIn);
-      };
-
-      return (
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row gap-4 items-center justify-between p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800">
-            <div className="text-center sm:text-left">
-              <span className="text-[9px] font-black text-slate-400 font-bold block">HQ geo-fence active</span>
-              <p className="text-xs font-bold text-slate-800 dark:text-slate-200 mt-1">GPS: 40.7128° N, 74.0060° W</p>
-            </div>
-            <button
-              onClick={handleClock}
-              className={`px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer shadow-sm ${
-                isClockedIn 
-                  ? 'bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-100' 
-                  : 'bg-primary-600 hover:bg-primary-700 text-white shadow-lg shadow-primary-500/25'
-              }`}
-            >
-              {isClockedIn ? 'Clock Out' : 'Clock In'}
-            </button>
-          </div>
-          <div className="space-y-2 mt-4 max-h-[160px] overflow-y-auto pr-1">
-            <span className="text-[9px] font-bold text-slate-400 font-bold block mb-2">Today's Active Logs</span>
-            {attendanceLogs.map((log, li) => (
-              <div key={li} className="flex items-center gap-3 p-2.5 bg-white dark:bg-slate-900 rounded-xl text-xs border border-slate-100 dark:border-slate-800">
-                <span className="font-black text-primary-600 shrink-0">{log.time}</span>
-                <span className="text-slate-600 dark:text-slate-300 font-medium">{log.event}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      );
-
-    case 'Payroll Automation':
-      const salaryNum = parseFloat(baseSalary) || 0;
-      const taxDed = salaryNum * 0.15;
-      const benefitDed = salaryNum * 0.05;
-      const netPay = salaryNum - taxDed - benefitDed;
-
-      return (
-        <div className="space-y-4">
-          <div>
-            <label className="text-[10px] font-black text-slate-400 font-bold block mb-1 form-label">Enter Monthly Base Salary ($)</label>
-            <input
-              type="number"
-              value={baseSalary}
-              onChange={(e) => {
-                setIsPaid(false);
-                setBaseSalary(e.target.value);
-              }}
-              className="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-primary-500"
-            />
-          </div>
-          <div className="p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 space-y-2 text-xs font-medium">
-            <div className="flex justify-between text-slate-600 dark:text-slate-400">
-              <span>Gross Base Salary:</span>
-              <span className="font-bold text-slate-900 dark:text-white">${salaryNum.toLocaleString()}</span>
-            </div>
-            <div className="flex justify-between text-rose-500">
-              <span>Income Tax (15%):</span>
-              <span className="font-bold">-${taxDed.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
-            </div>
-            <div className="flex justify-between text-rose-500">
-              <span>Benefits Premium (5%):</span>
-              <span className="font-bold">-${benefitDed.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
-            </div>
-            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex justify-between text-slate-800 dark:text-slate-200 font-black">
-              <span>Net Direct Deposit:</span>
-              <span className="text-primary-600">${netPay.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
-            </div>
-          </div>
-          <button 
-            onClick={() => setIsPaid(true)} 
-            disabled={salaryNum <= 0}
-            className={`w-full py-3.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
-              isPaid 
-                ? 'bg-emerald-500 text-white cursor-default' 
-                : 'bg-primary-600 hover:bg-primary-700 text-white shadow-lg shadow-primary-500/25'
-            }`}
-          >
-            {isPaid ? 'Payout Successful & Deposited' : 'Approve & Release Direct Deposit'}
-          </button>
-        </div>
-      );
-
-    case 'Performance KPI':
-      const score = Math.round((perfSales * 0.4) + (perfCode * 0.4) + (perfCS * 0.2));
-      let perfLabel = "Satisfactory";
-      if (score >= 90) perfLabel = "Outstanding";
-      else if (score >= 80) perfLabel = "Proficient";
-      else if (score < 60) perfLabel = "Needs Review";
-
-      return (
-        <div className="space-y-4">
-          <div className="space-y-3">
-            <div>
-              <div className="flex justify-between text-[10px] font-bold text-slate-400 font-bold mb-1">
-                <span>Sales targets Met</span>
-                <span className="text-slate-850 dark:text-slate-200">{perfSales}%</span>
-              </div>
-              <input
-                type="range"
-                min="0"
-                max="100"
-                value={perfSales}
-                onChange={(e) => setPerfSales(parseInt(e.target.value))}
-                className="w-full accent-primary-600 cursor-pointer"
-              />
-            </div>
-            <div>
-              <div className="flex justify-between text-[10px] font-black text-slate-400 font-bold mb-1">
-                <span>Code Quality review</span>
-                <span className="text-slate-850 dark:text-slate-200">{perfCode}%</span>
-              </div>
-              <input
-                type="range"
-                min="0"
-                max="100"
-                value={perfCode}
-                onChange={(e) => setPerfCode(parseInt(e.target.value))}
-                className="w-full accent-primary-600 cursor-pointer"
-              />
-            </div>
-            <div>
-              <div className="flex justify-between text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">
-                <span>CSAT Score</span>
-                <span className="text-slate-850 dark:text-slate-200">{perfCS}%</span>
-              </div>
-              <input
-                type="range"
-                min="0"
-                max="100"
-                value={perfCS}
-                onChange={(e) => setPerfCS(parseInt(e.target.value))}
-                className="w-full accent-primary-600 cursor-pointer"
-              />
-            </div>
-          </div>
-          <div className="p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-center justify-between">
-            <div>
-              <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Weighted Score</span>
-              <span className="text-2xl font-black text-slate-900 dark:text-white">{score} / 100</span>
-            </div>
-            <span className={`px-3 py-1 rounded-xl text-xs font-black uppercase tracking-wider ${
-              score >= 90 ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400' :
-              score >= 80 ? 'bg-primary-50 text-primary-600 dark:bg-primary-950/40 dark:text-primary-400' :
-              'bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400'
-            }`}>{perfLabel}</span>
-          </div>
-        </div>
-      );
-
-    case 'Benefits Mgmt':
-      return (
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {[
-              { id: "bronze", name: "Bronze Plan", price: "240", desc: "Base medical, core vision cover" },
-              { id: "silver", name: "Silver Plan", price: "480", desc: "Full medical, 50% dental & vision" },
-              { id: "gold", name: "Gold Plan", price: "720", desc: "Gold tier health, 100% dental & vision" }
-            ].map(plan => (
-              <div 
-                key={plan.id}
-                onClick={() => setActiveTier(plan.id)}
-                className={`p-3 rounded-xl border transition-all cursor-pointer text-center flex flex-col justify-between ${
-                  activeTier === plan.id
-                    ? 'bg-primary-50 border-primary-500 text-primary-700 dark:bg-primary-950/30 dark:border-primary-500 dark:text-primary-400'
-                    : 'bg-white border-slate-100 text-slate-600 hover:bg-slate-50 dark:bg-slate-900 dark:border-slate-800'
-                }`}
-              >
-                <div>
-                  <p className="text-[10px] font-black uppercase tracking-wider">{plan.name}</p>
-                  <p className="text-[9px] text-slate-400 mt-1 leading-tight">{plan.desc}</p>
-                </div>
-                <p className="text-sm font-black mt-3">${plan.price}/mo</p>
-              </div>
-            ))}
-          </div>
-          <div className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800 text-xs">
-            <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest block mb-2">Employer Contribution Details</span>
-            <p className="text-slate-600 dark:text-slate-300 font-medium">Company pays 75% contribution. Your payroll deduction: <strong className="text-primary-600">${Math.round(parseFloat(activeTier === 'gold' ? '720' : activeTier === 'silver' ? '480' : '240') * 0.25)} / month</strong>.</p>
-          </div>
-        </div>
-      );
-
-    case 'Compliance Center':
-      const filteredLogs = complianceFilter === "ALL" 
-        ? complianceLogs 
-        : complianceLogs.filter(l => l.category === complianceFilter);
-
-      return (
-        <div className="space-y-4">
-          <div className="flex gap-2 justify-center border-b border-slate-100 dark:border-slate-800 pb-2.5">
-            {["ALL", "SECURITY", "POLICY", "HR"].map(cat => (
-              <button
-                key={cat}
-                onClick={() => setComplianceFilter(cat)}
-                className={`px-3 py-1.5 rounded-lg text-[9px] font-black tracking-widest uppercase transition-all cursor-pointer ${
-                  complianceFilter === cat 
-                    ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm' 
-                    : 'bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-          <div className="space-y-2 max-h-[165px] overflow-y-auto pr-1">
-            {filteredLogs.map((log, idx) => (
-              <div key={idx} className="flex items-center justify-between p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800 text-xs">
-                <div className="min-w-0 pr-2">
-                  <div className="flex items-center gap-2">
-                    <span className={`w-1.5 h-1.5 rounded-full ${
-                      log.level === 'success' ? 'bg-emerald-500' :
-                      log.level === 'warning' ? 'bg-amber-500' : 'bg-indigo-500'
-                    }`}></span>
-                    <p className="font-bold text-slate-800 dark:text-slate-200 truncate">{log.text}</p>
-                  </div>
-                  <p className="text-[9px] text-slate-400 mt-0.5">{log.time} • Category: {log.category}</p>
-                </div>
-                <span className="text-[8px] font-bold uppercase text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded dark:bg-emerald-950/30 dark:text-emerald-400 shrink-0">VERIFIED</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      );
-
-    case 'Reports & Analytics':
-      return (
-        <div className="space-y-4">
-          <div className="flex gap-2">
-            {[
-              { id: "recruitment", label: "Recruitment Score" },
-              { id: "retention", label: "Retention Rate" },
-              { id: "payout", label: "Payroll Trend" }
-            ].map(tab => (
-              <button
-                key={tab.id}
-                onClick={() => setReportsTab(tab.id)}
-                className={`flex-1 py-2 text-center rounded-lg text-[9px] font-black uppercase tracking-wider transition-all cursor-pointer ${
-                  reportsTab === tab.id
-                    ? 'bg-primary-600 text-white shadow-md shadow-primary-200 dark:shadow-none'
-                    : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-100 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-400'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-          <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-100 dark:border-slate-800 space-y-4">
-            {reportsTab === 'recruitment' && (
-              <div className="space-y-2">
-                <div className="flex items-end justify-between gap-2 h-20 pt-4">
-                  {[34, 45, 67, 85, 92].map((val, idx) => (
-                    <div key={idx} className="flex-1 flex flex-col items-center gap-1">
-                      <div className="w-full bg-primary-600 rounded-t transition-all" style={{ height: `${val}%` }}></div>
-                      <span className="text-[8px] font-bold text-slate-400">Q{idx+1}</span>
-                    </div>
-                  ))}
-                </div>
-                <div className="text-center pt-2 text-[10px] font-bold text-slate-500">
-                  Resumes processed increase: <strong className="text-slate-850 dark:text-slate-200">+17% quarter-on-quarter</strong>
-                </div>
-              </div>
-            )}
-            {reportsTab === 'retention' && (
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-600">Average Retention Rate</span>
-                  <span className="text-sm font-black text-emerald-500">98.4%</span>
-                </div>
-                <div className="h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                  <div className="h-full bg-emerald-500" style={{ width: "98.4%" }}></div>
-                </div>
-                <p className="text-[10px] font-medium text-slate-400 text-center">Industry average: 84.2% | Outperforming by 14.2%</p>
-              </div>
-            )}
-            {reportsTab === 'payout' && (
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-650">Global Payroll Payout</span>
-                  <span className="text-sm font-black text-primary-600">{getSymbol()}124.5K</span>
-                </div>
-                <div className="flex gap-1 h-12 items-end pt-2">
-                  {[60, 68, 75, 92, 100, 124].map((val, idx) => (
-                    <div key={idx} className="flex-1 bg-primary-600 rounded-t transition-all" style={{ height: `${(val / 124) * 100}%` }}></div>
-                  ))}
-                </div>
-                <p className="text-[10px] font-medium text-slate-400 text-center font-sans">Stable scale distribution across 6 operational branches</p>
-              </div>
-            )}
-          </div>
-        </div>
-      );
-
-    default:
-      return <div className="text-xs text-slate-400 text-center py-4">No preview simulator found.</div>;
-  }
-};
-
-export default LandingPage;
+}

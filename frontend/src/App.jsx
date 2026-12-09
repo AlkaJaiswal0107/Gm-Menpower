@@ -16,6 +16,7 @@ import TimeDashboard from './features/time/TimeDashboard';
 import { applyTranslation } from './utils/translationHelper';
 
 // Layout & Auth
+import LandingPage from './features/LandingPage';
 import LoginPage from './features/auth/LoginPage';
 import AppLayout from './shared/components/layout/AppLayout';
 import BookDemo from './features/BookDemo';
@@ -240,7 +241,7 @@ function App() {
             </Route>
 
             <Route path="/book-demo" element={<BookDemo />} />
-            <Route path="/" element={<Navigate to="/login" replace />} />
+            <Route path="/" element={<LandingPage />} />
             {/* Catch-all: redirect unknown URLs to /login instead of blank screen */}
             <Route path="*" element={<Navigate to="/login" replace />} />
               </Routes>

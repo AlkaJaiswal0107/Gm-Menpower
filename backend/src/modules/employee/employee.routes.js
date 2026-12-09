@@ -36,10 +36,12 @@ import {
   requestIncrement,
   requestLeave,
   submitResignation,
+  updateEmployeeTaskStatus,
   updateGoal,
   updateProfile,
   uploadDocument,
   upsertSkill,
+  withdrawResignation,
 } from './employee.controller.js';
 
 const router = Router();
@@ -63,6 +65,7 @@ router.post('/policies/:id/acknowledge', acknowledgePolicy);
 router.get('/benefits', getEmployeeBenefits);
 router.post('/benefits/:id/enroll', enrollBenefit);
 router.get('/tasks', getEmployeeTasks);
+router.patch('/tasks/:id', updateEmployeeTaskStatus);
 
 router.get('/documents', getDocuments);
 router.get('/documents/dashboard', getDocumentsDashboard);
@@ -88,6 +91,7 @@ router.post('/ai/copilot', aiCopilotChat);
 
 router.get('/resignation', getResignation);
 router.post('/resignation', submitResignation);
+router.delete('/resignation/:id', withdrawResignation);
 
 router.get('/reimbursements', getReimbursements);
 router.post('/reimbursements', createReimbursement);

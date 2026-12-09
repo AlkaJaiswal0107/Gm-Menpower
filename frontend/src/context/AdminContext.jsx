@@ -86,7 +86,7 @@ export const AdminProvider = ({ children, user }) => {
 
   // --- FETCH FUNCTIONS ---
   const fetchPayrollConfig = useCallback(async () => {
-    const token = localStorage.getItem('hcm_token');
+    const token = (localStorage.getItem('hcm_token') || sessionStorage.getItem('hcm_token'));
     if (!token) return;
     try {
       const [compRes, dedRes] = await Promise.all([
@@ -100,7 +100,7 @@ export const AdminProvider = ({ children, user }) => {
     }
   }, []);
   const fetchUsers = useCallback(async () => {
-    const token = localStorage.getItem('hcm_token');
+    const token = (localStorage.getItem('hcm_token') || sessionStorage.getItem('hcm_token'));
     if (!token) return;
     try {
       setLoading(true);
@@ -175,7 +175,7 @@ export const AdminProvider = ({ children, user }) => {
   });
 
   const fetchDepartments = useCallback(async () => {
-    const token = localStorage.getItem('hcm_token');
+    const token = (localStorage.getItem('hcm_token') || sessionStorage.getItem('hcm_token'));
     if (!token) return;
     try {
       const res = await adminAPI.getDepartments();
@@ -188,7 +188,7 @@ export const AdminProvider = ({ children, user }) => {
   }, []);
 
   const fetchLocations = useCallback(async () => {
-    const token = localStorage.getItem('hcm_token');
+    const token = (localStorage.getItem('hcm_token') || sessionStorage.getItem('hcm_token'));
     if (!token) return;
     try {
       const res = await adminAPI.getLocations();
@@ -201,7 +201,7 @@ export const AdminProvider = ({ children, user }) => {
   }, []);
 
   const fetchOrgChart = useCallback(async (departmentId = null, showToastOnSuccess = false) => {
-    const token = localStorage.getItem('hcm_token');
+    const token = (localStorage.getItem('hcm_token') || sessionStorage.getItem('hcm_token'));
     if (!token) return null;
     setLoading(true);
     try {
@@ -223,7 +223,7 @@ export const AdminProvider = ({ children, user }) => {
   }, []);
 
   const fetchPayroll = useCallback(async (monthName) => {
-    const token = localStorage.getItem('hcm_token');
+    const token = (localStorage.getItem('hcm_token') || sessionStorage.getItem('hcm_token'));
     if (!token) return;
     try {
       const res = await hrAPI.getPayrollSnapshots(monthName ? { month: monthName } : undefined);
@@ -255,7 +255,7 @@ export const AdminProvider = ({ children, user }) => {
   }, []);
 
   const fetchIncrementRequests = useCallback(async () => {
-    const token = localStorage.getItem('hcm_token');
+    const token = (localStorage.getItem('hcm_token') || sessionStorage.getItem('hcm_token'));
     if (!token) return;
     try {
       const res = await hrAPI.getIncrementRequests();
@@ -268,7 +268,7 @@ export const AdminProvider = ({ children, user }) => {
   const [auditPagination, setAuditPagination] = useState({ page: 1, limit: 20, total: 0, totalPages: 1 });
 
   const fetchAuditLogs = useCallback(async (params = {}) => {
-    const token = localStorage.getItem('hcm_token');
+    const token = (localStorage.getItem('hcm_token') || sessionStorage.getItem('hcm_token'));
     if (!token) return;
     try {
       const res = await adminAPI.getAuditLogs(params);
@@ -287,7 +287,7 @@ export const AdminProvider = ({ children, user }) => {
   }, []);
 
   const fetchPolicies = useCallback(async () => {
-    const token = localStorage.getItem('hcm_token');
+    const token = (localStorage.getItem('hcm_token') || sessionStorage.getItem('hcm_token'));
     if (!token) return;
     try {
       const res = await adminAPI.getPolicies();
@@ -299,7 +299,7 @@ export const AdminProvider = ({ children, user }) => {
   }, []);
 
   const fetchRoles = useCallback(async () => {
-    const token = localStorage.getItem('hcm_token');
+    const token = (localStorage.getItem('hcm_token') || sessionStorage.getItem('hcm_token'));
     if (!token) return;
     try {
       const res = await adminAPI.getRoles();
@@ -311,7 +311,7 @@ export const AdminProvider = ({ children, user }) => {
   }, []);
 
   const fetchRoleHistory = useCallback(async () => {
-    const token = localStorage.getItem('hcm_token');
+    const token = (localStorage.getItem('hcm_token') || sessionStorage.getItem('hcm_token'));
     if (!token) return;
     try {
       const res = await adminAPI.getRoleHistory();
@@ -337,7 +337,7 @@ export const AdminProvider = ({ children, user }) => {
   }, []);
 
   const fetchShifts = useCallback(async () => {
-    const token = localStorage.getItem('hcm_token');
+    const token = (localStorage.getItem('hcm_token') || sessionStorage.getItem('hcm_token'));
     if (!token) return;
     try {
       const res = await adminAPI.getShifts();
@@ -346,7 +346,7 @@ export const AdminProvider = ({ children, user }) => {
   }, []);
 
   const fetchOvertimePolicies = useCallback(async () => {
-    const token = localStorage.getItem('hcm_token');
+    const token = (localStorage.getItem('hcm_token') || sessionStorage.getItem('hcm_token'));
     if (!token) return;
     try {
       const res = await adminAPI.getOvertimePolicies();
@@ -355,7 +355,7 @@ export const AdminProvider = ({ children, user }) => {
   }, []);
 
   const fetchBenefits = useCallback(async () => {
-    const token = localStorage.getItem('hcm_token');
+    const token = (localStorage.getItem('hcm_token') || sessionStorage.getItem('hcm_token'));
     if (!token) return;
     try {
       const res = await adminAPI.getBenefits();
@@ -367,7 +367,7 @@ export const AdminProvider = ({ children, user }) => {
   }, []);
 
   const fetchAiModules = useCallback(async () => {
-    const token = localStorage.getItem('hcm_token');
+    const token = (localStorage.getItem('hcm_token') || sessionStorage.getItem('hcm_token'));
     if (!token) return;
     try {
       const res = await adminAPI.getAiModules();
@@ -379,7 +379,7 @@ export const AdminProvider = ({ children, user }) => {
   }, []);
 
   const fetchAiLogs = useCallback(async () => {
-    const token = localStorage.getItem('hcm_token');
+    const token = (localStorage.getItem('hcm_token') || sessionStorage.getItem('hcm_token'));
     if (!token) return;
     try {
       const res = await adminAPI.getAiLogs();
@@ -391,7 +391,7 @@ export const AdminProvider = ({ children, user }) => {
   }, []);
 
   const fetchIntegrations = useCallback(async () => {
-    const token = localStorage.getItem('hcm_token');
+    const token = (localStorage.getItem('hcm_token') || sessionStorage.getItem('hcm_token'));
     if (!token) return;
     try {
       const res = await adminAPI.getIntegrations();
@@ -403,7 +403,7 @@ export const AdminProvider = ({ children, user }) => {
   }, []);
 
   const fetchBillingPlan = useCallback(async () => {
-    const token = localStorage.getItem('hcm_token');
+    const token = (localStorage.getItem('hcm_token') || sessionStorage.getItem('hcm_token'));
     if (!token) return;
     try {
       const res = await adminAPI.getBillingPlan();
@@ -414,7 +414,7 @@ export const AdminProvider = ({ children, user }) => {
   }, []);
 
   const fetchInvoices = useCallback(async () => {
-    const token = localStorage.getItem('hcm_token');
+    const token = (localStorage.getItem('hcm_token') || sessionStorage.getItem('hcm_token'));
     if (!token) return;
     try {
       const res = await adminAPI.getInvoices();
@@ -433,7 +433,7 @@ export const AdminProvider = ({ children, user }) => {
   });
 
   const fetchPaymentMethod = useCallback(async () => {
-    const token = localStorage.getItem('hcm_token');
+    const token = (localStorage.getItem('hcm_token') || sessionStorage.getItem('hcm_token'));
     if (!token) return;
     try {
       const res = await adminAPI.getPaymentMethod();
@@ -1188,7 +1188,7 @@ export const AdminProvider = ({ children, user }) => {
   };
 
   const updatePayrollDetails = async (id, data, monthName) => {
-    const token = localStorage.getItem('hcm_token');
+    const token = (localStorage.getItem('hcm_token') || sessionStorage.getItem('hcm_token'));
     if (!token) return;
 
     let targetUser = users.find(u => u.id === id);
@@ -1569,7 +1569,7 @@ export const AdminProvider = ({ children, user }) => {
   const [reportsLoading, setReportsLoading] = useState(false);
 
   const fetchCustomReports = useCallback(async () => {
-    const token = localStorage.getItem('hcm_token');
+    const token = (localStorage.getItem('hcm_token') || sessionStorage.getItem('hcm_token'));
     if (!token) return;
 
     let role = user?.role;

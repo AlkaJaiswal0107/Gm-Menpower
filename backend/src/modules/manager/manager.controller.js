@@ -103,6 +103,14 @@ export const reviewLeave = asyncHandler(async (req, res) => {
     where: { id: req.params.id },
     data: { status: req.body.status, reviewerNote: req.body.reviewerNote },
   });
+  await prisma.notification.create({
+    data: {
+      userId: leave.userId,
+      title: `Leave ${leave.status}`,
+      message: `Your ${leave.leaveType} leave request was marked ${leave.status}.`,
+      type: 'leave',
+    },
+  }).catch(() => {});
   return ok(res, leave);
 });
 
@@ -148,6 +156,16 @@ export const assignTask = asyncHandler(async (req, res) => {
     },
     include: { assignee: true },
   });
+  if (task.assignee?.userId) {
+    await prisma.notification.create({
+      data: {
+        userId: task.assignee.userId,
+        title: 'New Task Assigned',
+        message: `Task "${task.title}" (${task.priority}) has been assigned to you.`,
+        type: 'task',
+      },
+    }).catch(() => {});
+  }
   return created(res, { ...task, employeeId: task.assigneeId, employee: task.assignee });
 });
 

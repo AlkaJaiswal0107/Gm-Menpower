@@ -4,6 +4,7 @@ import { authorizeRoles } from '../../middlewares/role.middleware.js';
 import {
   createJob,
   deleteApplication,
+  deleteExit,
   deleteJob,
   getAllLeaves,
   getAllTickets,
@@ -54,6 +55,7 @@ router.patch('/tickets/:id/status', hrAndAdmin, updateTicketStatus);
 
 router.get('/exits', hrManagerAdmin, getExits);
 router.patch('/exits/:id', hrManagerAdmin, updateExitStatus);
+router.delete('/exits/:id', hrAndAdmin, deleteExit);
 
 router.get('/onboarding', hrAndAdmin, getOnboarding);
 router.post('/onboarding', hrAndAdmin, createOnboarding);

@@ -119,17 +119,21 @@ export const getProfile = asyncHandler(async (req, res) => {
 });
 
 export const updateProfile = asyncHandler(async (req, res) => {
-  const { name, phone } = req.body;
+  const nextName = req.body.name || req.body.fullName;
+  const nextPhone = req.body.phone;
+  const nextAvatar = req.body.avatar !== undefined ? req.body.avatar : req.body.avatarUrl;
+
   const updated = await prisma.user.update({
     where: { id: req.user.id },
     data: {
-      ...(name ? { name } : {}),
-      ...(req.user.employeeProfile && (name || phone)
+      ...(nextName ? { name: String(nextName).trim() } : {}),
+      ...(nextAvatar !== undefined ? { avatar: nextAvatar || null } : {}),
+      ...(req.user.employeeProfile && (nextName || nextPhone !== undefined)
         ? {
             employeeProfile: {
               update: {
-                ...(name ? { fullName: name } : {}),
-                ...(phone ? { phone } : {}),
+                ...(nextName ? { fullName: String(nextName).trim() } : {}),
+                ...(nextPhone !== undefined ? { phone: nextPhone } : {}),
               },
             },
           }
@@ -137,8 +141,7 @@ export const updateProfile = asyncHandler(async (req, res) => {
     },
     include: { employeeProfile: true, location: true },
   });
-  const { passwordHash: _ignored, ...safeUser } = updated;
-  return ok(res, safeUser);
+  return ok(res, serializeUser(updated));
 });
 
 // Geo-Tagged Attendance
@@ -508,6 +511,14 @@ export const getResignation = asyncHandler(async (req, res) => {
   return ok(res, item);
 });
 
+export const withdrawResignation = asyncHandler(async (req, res) => {
+  const result = await prisma.resignation.deleteMany({
+    where: { id: req.params.id, userId: req.user.id },
+  });
+  if (result.count === 0) return fail(res, 'Resignation not found', 404);
+  return ok(res, { deleted: true });
+});
+
 export const getReimbursements = asyncHandler(async (_req, res) => ok(res, []));
 
 export const createReimbursement = asyncHandler(async (_req, res) => {
@@ -556,6 +567,20 @@ export const getEmployeeTasks = asyncHandler(async (req, res) => {
     orderBy: { createdAt: 'desc' },
   });
   return ok(res, tasks);
+});
+
+export const updateEmployeeTaskStatus = asyncHandler(async (req, res) => {
+  const profileId = req.user.employeeProfile?.id;
+  if (!profileId) return fail(res, 'Employee profile not found', 404);
+  const existing = await prisma.task.findFirst({
+    where: { id: req.params.id, assigneeId: profileId },
+  });
+  if (!existing) return fail(res, 'Task not found', 404);
+  const task = await prisma.task.update({
+    where: { id: existing.id },
+    data: { status: req.body.status || existing.status },
+  });
+  return ok(res, task);
 });
 
 export const getDocumentsDashboard = asyncHandler(async (req, res) => {

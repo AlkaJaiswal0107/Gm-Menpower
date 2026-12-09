@@ -59,7 +59,7 @@ export const generateReportPDF = (report, data = {}) => {
 
   // Clean, verified roster
   const defaultShift = shifts.find(s => s.isDefault) || shifts[0] || null;
-  const activeStaff = (users.length > 0 ? users : DEFAULT_EMPLOYEES).map(u => ({
+  const activeStaff = (users.length > 0 ? users : []).map(u => ({
     userId: u.id || null,
     name: u.employeeProfile?.fullName || u.name || (u.email ? u.email.split('@')[0] : 'Employee'),
     id: u.employeeProfile?.employeeId || u.id || u.employeeId || 'EMP',

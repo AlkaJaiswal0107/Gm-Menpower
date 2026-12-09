@@ -260,7 +260,7 @@ const LoginPage = () => {
             {/* PeopleSite Branding */}
             <div className="flex justify-center mb-3">
               <Link
-                to="/login"
+                to="/"
                 className="inline-flex items-center px-4 py-1.5 rounded-2xl bg-white/65 hover:bg-white/85 border border-white/85 shadow-sm transition-all group cursor-pointer"
               >
                 <PeopleSiteLogo size={44} />
